@@ -1,8 +1,8 @@
 """Tests for the dashboard/layout heading name.
 
 The top-of-page ``<h1>`` (and ``<title>``) prefers the owner's configured
-username over the zone subdomain, falling back to the zone name (and then to
-"Cloud in a Bottle") when no username is set. The name is exposed to templates via the
+username over the zone subdomain, falling back to the zone name when no username is set. With neither, the
+``<title>`` is "Cloud in a Bottle" and the heading is left out. The name is exposed to templates via the
 ``owner_name`` callable installed in ``_template_globals``.
 """
 
@@ -94,8 +94,8 @@ def test_heading_uses_zone_name_when_no_username(cfg: Any) -> None:
         client.cookies.update(cookie)
         resp = client.get("/dashboard")
     assert resp.status_code == 200
-    assert "alice-zone's personal compute space" in resp.text
-    assert "owner's personal compute space" not in resp.text
+    assert "Alice-zone's Space" in resp.text
+    assert "Owner's Space" not in resp.text
 
 
 def test_heading_uses_owner_username_when_set(cfg: Any) -> None:
@@ -107,9 +107,10 @@ def test_heading_uses_owner_username_when_set(cfg: Any) -> None:
         client.cookies.update(cookie)
         resp = client.get("/dashboard")
     assert resp.status_code == 200
-    assert "alice's personal compute space" in resp.text
+    assert "<title>Alice's Space - Dashboard</title>" in resp.text
+    assert "Alice's Space</h1>" in resp.text
     # The zone subdomain must not drive the heading.
-    assert "alice-zone's personal compute space" not in resp.text
+    assert "Alice-zone's Space" not in resp.text
 
 
 def test_settings_renders_logout_button(cfg: Any) -> None:
