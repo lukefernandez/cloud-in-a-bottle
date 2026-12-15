@@ -3,7 +3,7 @@
 Below the layout breakpoint the icon row is hidden on every page and the dashboard's tiles go with
 it, so the dashboard's hamburger is the only way through the space. That makes its contents
 load-bearing: every destination the icons and tiles reach has to appear in the panel or a phone
-visitor is stranded. Every other page's phone nav is the back link alone.
+visitor is stranded. Every other page's phone nav is the logo, which links to the dashboard.
 
 These tests pin both halves of that, plus the catalog entry's two forms.
 """
@@ -159,7 +159,7 @@ def test_dashboard_nav_row_carries_the_heading(cfg: Any) -> None:
 
 
 def test_other_pages_have_no_hamburger() -> None:
-    """Off the dashboard the phone nav is the back link alone, so there is no menu and no heading —
+    """Off the dashboard the phone nav is the logo alone, so there is no menu and no heading —
     and the row carries the modifier the stylesheet needs to hide it at that width."""
     rendered = _render_icon_nav()
     assert "nav-menu" not in rendered

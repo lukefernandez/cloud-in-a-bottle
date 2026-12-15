@@ -105,15 +105,6 @@ COMPONENTS = (
         phone=True,
         notes=("This is hidden above 640px, so the preview opens at Phone width.", "Needs js/nav-menu.js."),
     ),
-    Component(
-        id="nav-back",
-        name="Back link",
-        group="Navigation",
-        summary="The way home, in the page's top-left corner, outside the content column.",
-        macro="nav_back",
-        classes=("nav-back",),
-        wrap='<div style="position:relative;height:56px;--layout-gutter:0px">{}</div>',
-    ),
     # ── Content ──
     Component(
         id="section-head",
