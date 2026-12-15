@@ -11,7 +11,7 @@
   font-size: clamp(var(--text-body-md), 2.2vw, var(--text-body-lg));
   font-weight: var(--weight-emphasized);
   line-height: var(--leading-loose);
-  /* The owner name arrives lowercase; title case matches the Figma heading. */
+  /* Title case matches the Figma heading. */
   text-transform: capitalize;
 }
 
@@ -34,8 +34,34 @@ a.banner__text:hover {
   text-decoration: underline;
 }
 
+/* ── Masthead ───────────────────────────────────────────────────────────
+   The logo on the left and the space's name on the right, at the top of every
+   in-space page. Named fonts and colours: the docs page links no base.css. */
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-6);
+}
+
+.masthead__logo {
+  display: block;
+}
+
+.masthead__name {
+  margin: 0;
+  color: var(--fg-primary);
+  font-family: var(--font-sans);
+  font-size: clamp(var(--text-body-md), 2.2vw, var(--text-body-lg));
+  font-weight: var(--weight-emphasized);
+  line-height: var(--leading-loose);
+  text-align: right;
+}
+
 /* ── Tab strip ──────────────────────────────────────────────────────────
-   The entire compute-space navigation, sitting under the banner on every
+   The entire compute-space navigation, sitting under the masthead on every
    page: text links on a rule, the current page carried by weight and a bar
    on the rule. Dashboard on the left, everywhere else grouped on the right,
    so the row reads as "where you are on one side, the way elsewhere on the
