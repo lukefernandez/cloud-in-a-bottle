@@ -468,6 +468,18 @@ h2.section-title {
 
 /* ── App list ───────────────────────────────────────────────────────── */
 
+.app-group + .app-group {
+  margin-top: var(--space-5);
+}
+
+.app-group .section-label {
+  color: var(--fg-secondary);
+  font-weight: var(--weight-regular);
+  letter-spacing: normal;
+  text-transform: none;
+  opacity: 1;
+}
+
 .app-list {
   box-shadow: var(--shadow-card);
 }

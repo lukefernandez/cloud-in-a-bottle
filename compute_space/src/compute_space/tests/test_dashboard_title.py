@@ -8,6 +8,7 @@ username over the zone subdomain, falling back to the zone name (and then to
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing
@@ -185,3 +186,26 @@ def test_zone_name_global_reads_live(tmp_path: Path) -> None:
     # A primary seeded after construction is reflected immediately (read live, not cached).
     assert zone_domain() == "alice-zone.example.com"
     assert zone_name() == "alice-zone"
+
+
+def test_dashboard_lists_own_apps_before_default_apps(cfg: Any) -> None:
+    set_active_config(cfg)
+    cookie = auth_cookie(cfg, username="owner")
+    catalog = "https://github.com/cloud-in-a-bottle/app-catalog"
+    Path(cfg.default_apps_sentinel_path).write_text(json.dumps({catalog: {"status": "ok"}}))
+    with closing(get_db()) as db:
+        for port, (name, url) in enumerate(
+            [("catalog", catalog), ("zebra", "https://github.com/someone/zebra")], 19000
+        ):
+            db.execute(
+                "INSERT INTO apps (app_id, name, version, repo_path, repo_url, local_port) VALUES (?, ?, '0.1', '/x', ?, ?)",
+                (name, name, url, port),
+            )
+        db.commit()
+
+    with TestClient(app=_build_app(cfg)) as client:
+        client.cookies.update(cookie)
+        html = client.get("/dashboard").text
+    own, defaults = html.split(">Default apps</h3>")
+    assert ">Added by you</h3>" in own and 'data-app-name="zebra"' in own
+    assert 'data-app-name="catalog"' in defaults
