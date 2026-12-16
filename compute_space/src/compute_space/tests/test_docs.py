@@ -200,6 +200,7 @@ def test_page_carries_space_icon_nav(client_with_docs: TestClient[Litestar]) -> 
     assert 'href="/terminal/"' in body
     assert 'href="/system/"' in body
     assert 'href="/settings"' in body
+    assert '<div class="icon-nav"> <a class="icon-btn" href="/dashboard"' in re.sub(r"\s+", " ", body)
 
 
 def test_masthead_shows_space_name(client_with_docs: TestClient[Litestar]) -> None:
@@ -215,7 +216,7 @@ def test_docs_in_space_nav_links_stay_in_same_tab(client_with_docs: TestClient[L
     resp = client_with_docs.get("/docs/")
     anchors = re.findall(r'<a[^>]*class="icon-btn"[^>]*>', resp.text)
     in_space = [a for a in anchors if 'href="/' in a]
-    assert len(in_space) == 3, f"expected the three in-space icons, got {anchors}"
+    assert len(in_space) == 4, f"expected the back button and the three in-space icons, got {anchors}"
     assert all('target="_blank"' not in anchor for anchor in in_space)
 
 
