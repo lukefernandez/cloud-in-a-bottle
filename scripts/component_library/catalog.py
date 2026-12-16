@@ -87,7 +87,7 @@ COMPONENTS = (
         id="lockup",
         name="Lockup",
         group="Navigation",
-        summary="The bottle and the product's name, centred under the panel on the sign-in and setup pages.",
+        summary="The bottle and the product's name, centred above the panel on the sign-in and setup pages.",
         macro="lockup",
         classes=("lockup",),
     ),
