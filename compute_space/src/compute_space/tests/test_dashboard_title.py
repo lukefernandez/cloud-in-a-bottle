@@ -31,9 +31,11 @@ from compute_space.db import provide_db
 from compute_space.db.connection import init_db
 from compute_space.web.app import _template_globals
 from compute_space.web.routes.pages.apps import dashboard
+from compute_space.web.routes.pages.login import login_get
 from compute_space.web.routes.pages.settings import settings_page
 
 from ._litestar_helpers import auth_cookie
+from ._litestar_helpers import seed_user
 from .conftest import _make_test_config
 
 
@@ -45,7 +47,7 @@ def cfg(tmp_path: Path) -> Iterator[Any]:
 
 
 def _build_app(cfg: Any) -> Litestar:
-    """A minimal app with the real dashboard + settings routes and Jinja globals installed."""
+    """A minimal app with the real dashboard, settings and login routes and Jinja globals installed."""
     web_dir = Path(__file__).resolve().parents[1] / "web"
     template_config: TemplateConfig[JinjaTemplateEngine] = TemplateConfig(
         directory=web_dir / "templates",
@@ -58,7 +60,7 @@ def _build_app(cfg: Any) -> Litestar:
             engine.engine.globals.update(_template_globals(cfg, web_dir / "static"))
 
     app = Litestar(
-        route_handlers=[dashboard, settings_page],
+        route_handlers=[dashboard, settings_page, login_get],
         template_config=template_config,
         dependencies={
             "config": Provide(provide_config, sync_to_thread=False),
@@ -92,6 +94,8 @@ def test_heading_defaults_to_my_cloud_in_a_bottle(cfg: Any) -> None:
     dashboard_html, settings_html = _get_pages(cfg)
     assert "<title>My Cloud in a Bottle - Dashboard</title>" in dashboard_html
     assert '<h1 class="masthead__name">My Cloud in a Bottle</h1>' in dashboard_html
+    assert '<header class="masthead">' in dashboard_html
+    assert "lockup" not in dashboard_html
     assert re.search(r'id="space-name-input"[^>]*placeholder="My Cloud in a Bottle"\s+value=""', settings_html)
 
 
@@ -117,6 +121,29 @@ def test_space_name_html_is_escaped(cfg: Any) -> None:
     assert "<title>&lt;b&gt;Bold&lt;/b&gt; &amp; co - Dashboard</title>" in html
     assert '<h1 class="masthead__name">&lt;b&gt;Bold&lt;/b&gt; &amp; co</h1>' in html
     assert "<b>Bold" not in html
+
+
+def test_login_page_shows_lockup_above_panel_without_name_or_link(cfg: Any) -> None:
+    """The narrow layout swaps the masthead for the product's lockup above the panel: a logged-out visitor sees
+    neither the owner's name nor a link to the dashboard, which would only bounce them back to the login page."""
+    set_active_config(cfg)
+    seed_user(cfg.db_path, username="alice")
+    _store_space_name("Luke's Workshop")
+
+    with TestClient(app=_build_app(cfg)) as client:
+        resp = client.get("/login")
+    assert resp.status_code == 200
+    html = resp.text
+    assert "<title>Cloud in a Bottle - Login</title>" in html
+    assert "masthead" not in html
+    assert '<div class="lockup">' in html
+    assert '<img class="lockup__mark" src="/static/img/favicon.svg' in html
+    assert '<span class="lockup__wordmark">Cloud in a Bottle</span>' in html
+    assert html.index('<div class="lockup">') < html.index('<div class="panel">') < html.index("</form>")
+    assert "alice" not in html.lower()
+    assert "workshop" not in html.lower()
+    assert 'href="/dashboard"' not in html
+    assert "banner" not in html
 
 
 def test_settings_renders_logout_button(cfg: Any) -> None:

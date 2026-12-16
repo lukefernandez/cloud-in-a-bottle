@@ -68,7 +68,7 @@ COMPONENTS = (
         id="banner",
         name="Banner",
         group="Navigation",
-        summary="The product's name between two dashed rules, at the top of the sign-in and setup pages.",
+        summary="The product's name between two dashed rules, at the top of this component library.",
         template='<h1 class="banner"><span class="banner__text">{{ v.label }}</span></h1>',
         classes=("banner",),
         controls=(Text("label", "Cloud in a Bottle"),),
@@ -82,6 +82,14 @@ COMPONENTS = (
         classes=("masthead",),
         controls=(Text("display_name", "My Cloud in a Bottle"), Toggle("on_dashboard", label="On the dashboard")),
         notes=("Off the dashboard the logo links home.",),
+    ),
+    Component(
+        id="lockup",
+        name="Lockup",
+        group="Navigation",
+        summary="The bottle and the product's name, centred above the panel on the sign-in and setup pages.",
+        macro="lockup",
+        classes=("lockup",),
     ),
     Component(
         id="icon-nav",
