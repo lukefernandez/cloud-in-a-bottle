@@ -415,7 +415,7 @@ def _resolve_doc_path(slug: str) -> Path:
 # separate file so the docs feature is self-contained: one .py file
 # is the entire serving surface.  The CSS matches the dashboard's
 # system-font stack, #36c accent, #ddd borders, #f5f5f5 muted bg.
-_TEMPLATE = """{% from "_components/icon_nav.html" import icon_nav %}{% from "_components/nav_back.html" import nav_back %}<!DOCTYPE html>
+_TEMPLATE = """{% from "_components/icon_nav.html" import icon_nav %}{% from "_components/masthead.html" import masthead %}{% from "_components/nav_back.html" import nav_back %}<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -497,8 +497,8 @@ _TEMPLATE = """{% from "_components/icon_nav.html" import icon_nav %}{% from "_c
       background: #e8f0fe;
     }
     /* line-height lives on the prose column only (like the dashboard's
-       default body line-height) so the space-title h1 above renders at
-       the same height as layout.html's <h1> — otherwise the nav row would
+       default body line-height) so the masthead above renders at
+       the same height as layout.html's — otherwise the nav row would
        sit lower here than on the dashboard and appear to jump on nav. */
     main.content {
       flex: 1;
@@ -621,19 +621,13 @@ _TEMPLATE = """{% from "_components/icon_nav.html" import icon_nav %}{% from "_c
     /* The back link is positioned out of flow (components.css), so the header
        reserves a band tall enough to hold it rather than sitting under it. */
     .nav-back + .space-header { padding-top: 3em; }
-    .space-header h1.space-title {
-      font-family: var(--font-sans); font-size: var(--text-body-lg); font-weight: var(--weight-emphasized);
-      margin: 0 0 0.5em;
-    }
-    .space-header h1.space-title a { color: inherit; text-decoration: none; }
-    .space-header h1.space-title a:hover { text-decoration: underline; }
     {{ pygments_css }}
   </style>
 </head>
 <body>
   {{ nav_back() }}
   <header class="space-header">
-    <h1 class="space-title"><a href="/dashboard" title="Back to the dashboard">{% if display_name %}{{ display_name }}'s personal compute space{% else %}Cloud in a Bottle{% endif %}</a></h1>
+    {{ masthead(display_name) }}
     {{ icon_nav() }}
   </header>
   <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">

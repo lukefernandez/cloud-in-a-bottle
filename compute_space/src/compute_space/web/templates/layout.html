@@ -1,11 +1,12 @@
 {#- Owner username (if set) takes precedence over the zone subdomain for the
-   instance name shown in the title + banner. Computed once and reused below. -#}
+   instance name shown in the title + masthead. Computed once and reused below. -#}
 {%- set display_name = owner_name() or zone_name() -%}
-{#- The banner doubles as the way home now that the tab strip is gone, so it is
+{#- The logo doubles as the way home now that the tab strip is gone, so it is
    a link everywhere except on the dashboard itself. -#}
 {%- set on_dashboard = request.url.path.rstrip('/') in ('', '/dashboard') -%}
 {# with context: nav_menu (imported below icon_nav) calls app_url(), which reads `request` — the whole chain must carry context #}
 {% from "_components/icon_nav.html" import icon_nav with context %}
+{% from "_components/masthead.html" import masthead %}
 {% from "_components/nav_back.html" import nav_back %}
 {#- Child templates can use page_theme too: settings.html preselects the current choices from it. -#}
 {%- set page_theme = theme() %}
@@ -15,7 +16,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>{% if display_name %}{{ display_name }}'s personal compute space{% else %}Cloud in a Bottle{% endif %}{% block title_suffix %}{% endblock %}</title>
+  <title>{% if display_name %}{{ display_name|capitalize }}'s Space{% else %}Cloud in a Bottle{% endif %}{% block title_suffix %}{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{{ static_url('img/favicon.svg') }}">
   {#- The Latin faces every page sets text in. Fetched up front so they are usually in by first paint: swapping
       them in later changes line heights and moves the page. The URLs match fonts.css exactly, or the preload is
@@ -47,14 +48,7 @@
 
   {% if not on_dashboard %}{{ nav_back() }}{% endif %}
   <div class="layout {% block layout_class %}{% endblock %}">
-    <h1 class="banner">
-      {%- set banner_text %}{% if display_name %}{{ display_name }}'s personal compute space{% else %}Cloud in a Bottle{% endif %}{% endset -%}
-      {% if on_dashboard %}
-      <span class="banner__text">{{ banner_text }}</span>
-      {% else %}
-      <a class="banner__text" href="/dashboard" title="Back to the dashboard">{{ banner_text }}</a>
-      {% endif %}
-    </h1>
+    {{ masthead(display_name, on_dashboard) }}
     {#- The catalog vars come from the dashboard route and are undefined (falsy) elsewhere;
         only the dashboard renders the menu that reads them. -#}
     {{ icon_nav(on_dashboard=on_dashboard,
