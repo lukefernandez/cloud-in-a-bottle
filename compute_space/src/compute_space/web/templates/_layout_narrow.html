@@ -2,7 +2,7 @@
     shell (login, first-boot setup, identity approval). Same tokens and
     components as layout.html, but a narrower column and no nav: there is
     nowhere to navigate to yet. So in place of the dashed banner, the product's
-    lockup sits under the panel, unlinked and without the owner's name, which
+    lockup sits above the panel, unlinked and without the owner's name, which
     a visitor need not see and first-boot setup does not have. -#}
 {% from "_components/lockup.html" import lockup %}
 <!DOCTYPE html>
@@ -36,10 +36,10 @@
   <div class="deco-grass" aria-hidden="true"></div>
 
   <div class="layout layout--narrow">
+    {{ lockup() }}
     <div class="panel">
       {% block content %}{% endblock %}
     </div>
-    {{ lockup() }}
   </div>
 </body>
 </html>

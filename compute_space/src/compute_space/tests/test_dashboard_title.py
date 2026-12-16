@@ -123,8 +123,8 @@ def test_space_name_html_is_escaped(cfg: Any) -> None:
     assert "<b>Bold" not in html
 
 
-def test_login_page_shows_lockup_under_panel_without_name_or_link(cfg: Any) -> None:
-    """The narrow layout swaps the masthead for the product's lockup under the panel: a logged-out visitor sees
+def test_login_page_shows_lockup_above_panel_without_name_or_link(cfg: Any) -> None:
+    """The narrow layout swaps the masthead for the product's lockup above the panel: a logged-out visitor sees
     neither the owner's name nor a link to the dashboard, which would only bounce them back to the login page."""
     set_active_config(cfg)
     seed_user(cfg.db_path, username="alice")
@@ -139,7 +139,7 @@ def test_login_page_shows_lockup_under_panel_without_name_or_link(cfg: Any) -> N
     assert '<div class="lockup">' in html
     assert '<img class="lockup__mark" src="/static/img/favicon.svg' in html
     assert '<span class="lockup__wordmark">Cloud in a Bottle</span>' in html
-    assert html.index('<div class="panel">') < html.index("</form>") < html.index('<div class="lockup">')
+    assert html.index('<div class="lockup">') < html.index('<div class="panel">') < html.index("</form>")
     assert "alice" not in html.lower()
     assert "workshop" not in html.lower()
     assert 'href="/dashboard"' not in html

@@ -61,7 +61,7 @@ a.banner__text:hover {
 }
 
 /* ── Lockup ─────────────────────────────────────────────────────────────
-   The bottle and the product's name, as on cloudinabottle.org, centred under
+   The bottle and the product's name, as on cloudinabottle.org, centred above
    the panel on the sign-in and setup pages. */
 
 .lockup {
@@ -69,7 +69,7 @@ a.banner__text:hover {
   align-items: center;
   justify-content: center;
   gap: calc(var(--space-4) * 0.8);
-  margin-top: var(--space-6);
+  margin-bottom: var(--space-7);
 }
 
 .lockup__mark {
