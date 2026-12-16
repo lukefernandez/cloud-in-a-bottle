@@ -2,24 +2,25 @@
     (and by the docs route's standalone template) so wherever you are, you can
     get anywhere.
 
-    On a wide screen this is three icons on every page. Below the layout
-    breakpoint the icons are hidden and only the dashboard keeps a nav: the
-    hamburger, standing in for the tiles and the icon row, which are both hidden
-    at that width. Every other page's phone nav is the back link alone — one way
-    out, to the page that has the rest.
+    On a wide screen this is three icons on every page, plus a back link on
+    the left off the dashboard. Below the layout breakpoint the three icons are
+    hidden: the dashboard keeps the hamburger, standing in for the tiles and the
+    icon row, which are both hidden at that width. Every other page's phone nav
+    is the back link alone, one way out to the page that has the rest.
 
     `on_dashboard` also puts the tiles' "Dashboard" heading back on the phone
-    row, since hiding them takes their section heading with them.
-
-    The way home is not here — see _components/nav_back.html. -#}
+    row, since hiding them takes their section heading with them. -#}
 {% from "_components/icon_button.html" import icon_button %}
+{% from "_components/nav_back.html" import nav_back %}
 {# with context: nav_menu calls app_url(), which reads `request` to keep the catalog link on the arriving domain + port #}
 {% from "_components/nav_menu.html" import nav_menu with context %}
 
 {% macro icon_nav(on_dashboard=False, catalog_app_name=None, catalog_installed=False) -%}
-<div class="icon-nav{% if not on_dashboard %} icon-nav--icons-only{% endif %}">
+<div class="icon-nav">
   {%- if on_dashboard %}
   <h2 class="section-label icon-nav__label">Dashboard</h2>
+  {%- else %}
+  {{ nav_back() }}
   {%- endif %}
   <div class="icon-nav__icons">
     {{ icon_button("code", "Terminal", href="/terminal/", icon_size=16) }}

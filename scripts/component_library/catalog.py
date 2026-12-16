@@ -94,6 +94,14 @@ COMPONENTS = (
         notes=("Switch the preview to Phone width to see the icons collapse into the hamburger menu.",),
     ),
     Component(
+        id="nav-back",
+        name="Back link",
+        group="Navigation",
+        summary="The way home, at the left end of the icon row off the dashboard.",
+        macro="nav_back",
+        classes=("nav-back",),
+    ),
+    Component(
         id="nav-menu",
         name="Nav menu",
         group="Navigation",
@@ -104,15 +112,6 @@ COMPONENTS = (
         wrap='<div style="display:flex;align-items:flex-start;justify-content:flex-end;min-height:280px">{}</div>',
         phone=True,
         notes=("This is hidden above 640px, so the preview opens at Phone width.", "Needs js/nav-menu.js."),
-    ),
-    Component(
-        id="nav-back",
-        name="Back link",
-        group="Navigation",
-        summary="The way home, in the page's top-left corner, outside the content column.",
-        macro="nav_back",
-        classes=("nav-back",),
-        wrap='<div style="position:relative;height:56px;--layout-gutter:0px">{}</div>',
     ),
     # ── Content ──
     Component(

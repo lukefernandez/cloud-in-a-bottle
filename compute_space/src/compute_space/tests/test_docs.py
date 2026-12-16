@@ -200,6 +200,7 @@ def test_page_carries_space_icon_nav(client_with_docs: TestClient[Litestar]) -> 
     assert 'href="/terminal/"' in body
     assert 'href="/system/"' in body
     assert 'href="/settings"' in body
+    assert '<div class="icon-nav"> <a class="nav-back" href="/dashboard">' in re.sub(r"\s+", " ", body)
 
 
 def test_masthead_shows_space_name(client_with_docs: TestClient[Litestar]) -> None:

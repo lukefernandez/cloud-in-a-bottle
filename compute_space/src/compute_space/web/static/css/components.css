@@ -86,6 +86,38 @@ a.banner__text:hover {
   margin: 0 auto 0 0;
 }
 
+/* The back link, off the dashboard: as tall as the icon buttons beside it. */
+.nav-back {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  gap: var(--space-2);
+  margin-right: auto;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-md);
+  text-decoration: none;
+  /* Named rather than inherited: the docs page links no base.css. */
+  color: var(--fg-primary);
+  opacity: 0.8;
+}
+
+/* Centring the 7px arrow lands its 1px shaft on a half pixel, rendering two
+   grey rows; the nudge puts it back on the pixel grid. */
+.nav-back .icon {
+  margin-top: -1px;
+}
+
+.nav-back:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+@media (hover: none) {
+  .nav-back {
+    height: 36px;
+  }
+}
+
 /* ── Nav menu (phone) ───────────────────────────────────────────────────
    The dashboard's phone nav: below the layout breakpoint the icon row and the
    tiles are both hidden, leaving this list as the way through the space. The
@@ -135,7 +167,7 @@ a.banner__text:hover {
   display: block;
   padding: var(--space-4);
   border-bottom: var(--border-w) solid var(--fg-border);
-  /* Named for the same reason as .nav-back: the docs page links no base.css. */
+  /* Named rather than inherited: the docs page links no base.css. */
   color: var(--fg-primary);
   font-family: var(--font-sans);
   font-size: var(--text-body-md);
@@ -164,55 +196,6 @@ a.banner__text:hover {
   .nav-menu {
     display: block;
   }
-
-  /* Off the dashboard the row has nothing left once the icons go, and the back
-     link is the whole phone nav. Hide the row rather than leave its gap. */
-  .icon-nav--icons-only {
-    display: none;
-  }
-}
-
-/* ── Back link ──────────────────────────────────────────────────────────
-   Sits in the page's top-left corner, above and outside the content column,
-   so leaving the page is the first thing on it rather than one more item
-   competing for attention in the nav row.
-
-   Out of flow on purpose: the column reserves the same top padding on every
-   page, and the link drops into that reserved band. In flow it would push the
-   masthead down only on the pages that have one, so the header would jump as you
-   navigated. `top` + its 36px line box exactly fill `.layout`'s padding-top. */
-
-.nav-back {
-  position: absolute;
-  top: var(--space-4);
-  left: var(--layout-gutter);
-  /* Above .layout, which is also positioned: on the full-width pages (terminal,
-     logs) the content column reaches the gutter and swallowed the clicks. */
-  z-index: 2;
-  display: flex;
-  width: max-content;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-sans);
-  font-size: var(--text-body-md);
-  line-height: var(--leading-loose);
-  text-decoration: none;
-  /* Named rather than inherited: the docs page links only components.css, so
-     there is no base.css anchor colour to fall back to. */
-  color: var(--fg-primary);
-  opacity: 0.8;
-}
-
-/* The arrow is 7px tall inside a 36px line box, so centring it lands the 1px
-   shaft on a half pixel and it renders as two grey rows. The nudge puts the
-   shaft back on the pixel grid, level with the middle of the capitals. */
-.nav-back .icon {
-  margin-top: -1px;
-}
-
-.nav-back:hover {
-  opacity: 1;
-  text-decoration: underline;
 }
 
 /* ── Section header ─────────────────────────────────────────────────── */

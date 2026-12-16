@@ -159,12 +159,20 @@ def test_dashboard_nav_row_carries_the_heading(cfg: Any) -> None:
 
 
 def test_other_pages_have_no_hamburger() -> None:
-    """Off the dashboard the phone nav is the back link alone, so there is no menu and no heading —
-    and the row carries the modifier the stylesheet needs to hide it at that width."""
+    """Off the dashboard the phone nav is the back link alone, so there is no menu and no heading."""
     rendered = _render_icon_nav()
     assert "nav-menu" not in rendered
     assert "icon-nav__label" not in rendered
-    assert 'class="icon-nav icon-nav--icons-only"' in rendered
+
+
+def test_other_pages_lead_the_row_with_the_back_link() -> None:
+    """Off the dashboard the row opens with the "Dashboard" back link, ahead of the icons."""
+    rendered = _squash(_render_icon_nav())
+    assert re.match(r'<div class="icon-nav"> <a class="nav-back" href="/dashboard"><img [^>]*>Dashboard</a>', rendered)
+
+
+def test_dashboard_has_no_back_link(cfg: Any) -> None:
+    assert "nav-back" not in _render_dashboard(cfg)
 
 
 def test_other_pages_keep_the_icons() -> None:
