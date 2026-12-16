@@ -415,7 +415,7 @@ def _resolve_doc_path(slug: str) -> Path:
 # separate file so the docs feature is self-contained: one .py file
 # is the entire serving surface.  The CSS matches the dashboard's
 # system-font stack, #36c accent, #ddd borders, #f5f5f5 muted bg.
-_TEMPLATE = """{% from "_components/icon_nav.html" import icon_nav %}{% from "_components/masthead.html" import masthead %}<!DOCTYPE html>
+_TEMPLATE = """{% from "_components/icon_nav.html" import icon_nav %}{% from "_components/masthead.html" import masthead %}{% from "_components/nav_back.html" import nav_back %}<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -618,10 +618,14 @@ _TEMPLATE = """{% from "_components/icon_nav.html" import icon_nav %}{% from "_c
        components.css linked above, so the docs nav can't drift from the rest
        of the compute space; only the header's own geometry lives here. */
     .space-header { max-width: var(--layout-width); margin: 0 auto; padding: 2em 1em 0; }
+    /* The back link is positioned out of flow (components.css), so the header
+       reserves a band tall enough to hold it rather than sitting under it. */
+    .nav-back + .space-header { padding-top: 3em; }
     {{ pygments_css }}
   </style>
 </head>
 <body>
+  {{ nav_back() }}
   <header class="space-header">
     {{ masthead(display_name) }}
     {{ icon_nav() }}

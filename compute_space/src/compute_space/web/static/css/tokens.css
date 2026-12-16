@@ -71,7 +71,7 @@
   /* Uppercase labels (section labels, table headers) keep a little tracking. */
   --tracking-label: 0.72px;
 
-  /* Layout, not type: the masthead sits in a fixed-height band. */
+  /* Layout, not type: the masthead and back link sit in a fixed-height band. */
   --leading-loose: 36px;
 
   /* Space */
