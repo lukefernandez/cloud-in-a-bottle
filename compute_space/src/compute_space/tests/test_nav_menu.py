@@ -3,7 +3,7 @@
 Below the layout breakpoint the icon row is hidden on every page and the dashboard's tiles go with
 it, so the dashboard's hamburger is the only way through the space. That makes its contents
 load-bearing: every destination the icons and tiles reach has to appear in the panel or a phone
-visitor is stranded. Every other page's phone nav is the back button alone.
+visitor is stranded. Every other page's phone nav is the back link alone.
 
 These tests pin both halves of that, plus the catalog entry's two forms.
 """
@@ -159,24 +159,20 @@ def test_dashboard_nav_row_carries_the_heading(cfg: Any) -> None:
 
 
 def test_other_pages_have_no_hamburger() -> None:
-    """Off the dashboard the phone nav is the back button alone, so there is no menu and no heading."""
+    """Off the dashboard the phone nav is the back link alone, so there is no menu and no heading."""
     rendered = _render_icon_nav()
     assert "nav-menu" not in rendered
     assert "icon-nav__label" not in rendered
 
 
-def test_other_pages_lead_the_row_with_the_back_button() -> None:
-    """Off the dashboard the row opens with a labelled back button, ahead of the icons."""
+def test_other_pages_lead_the_row_with_the_back_link() -> None:
+    """Off the dashboard the row opens with the "Dashboard" back link, ahead of the icons."""
     rendered = _squash(_render_icon_nav())
-    assert re.match(
-        r'<div class="icon-nav"> <a class="icon-btn" href="/dashboard" title="Back to the dashboard"'
-        r' aria-label="Back to the dashboard">',
-        rendered,
-    )
+    assert re.match(r'<div class="icon-nav"> <a class="nav-back" href="/dashboard"><img [^>]*>Dashboard</a>', rendered)
 
 
-def test_dashboard_has_no_back_button(cfg: Any) -> None:
-    assert 'aria-label="Back to the dashboard"' not in _render_dashboard(cfg)
+def test_dashboard_has_no_back_link(cfg: Any) -> None:
+    assert "nav-back" not in _render_dashboard(cfg)
 
 
 def test_other_pages_keep_the_icons() -> None:

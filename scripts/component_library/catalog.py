@@ -102,6 +102,14 @@ COMPONENTS = (
         notes=("Switch the preview to Phone width to see the icons collapse into the hamburger menu.",),
     ),
     Component(
+        id="nav-back",
+        name="Back link",
+        group="Navigation",
+        summary="The way home, at the left end of the icon row off the dashboard.",
+        macro="nav_back",
+        classes=("nav-back",),
+    ),
+    Component(
         id="nav-menu",
         name="Nav menu",
         group="Navigation",
