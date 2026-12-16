@@ -86,9 +86,36 @@ a.banner__text:hover {
   margin: 0 auto 0 0;
 }
 
-/* The back button, off the dashboard. */
-.icon-nav > .icon-btn {
+/* The back link, off the dashboard: as tall as the icon buttons beside it. */
+.nav-back {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  gap: var(--space-2);
   margin-right: auto;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-md);
+  text-decoration: none;
+  /* Named rather than inherited: the docs page links no base.css. */
+  color: var(--fg-primary);
+  opacity: 0.8;
+}
+
+/* Centring the 7px arrow lands its 1px shaft on a half pixel, rendering two
+   grey rows; the nudge puts it back on the pixel grid. */
+.nav-back .icon {
+  margin-top: -1px;
+}
+
+.nav-back:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+@media (hover: none) {
+  .nav-back {
+    height: 36px;
+  }
 }
 
 /* ── Nav menu (phone) ───────────────────────────────────────────────────
