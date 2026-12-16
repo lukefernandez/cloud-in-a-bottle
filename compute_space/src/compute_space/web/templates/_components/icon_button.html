@@ -4,14 +4,14 @@
     builds the same markup for the page scripts. -#}
 {% from "_components/icon.html" import icon as icon_img %}
 
-{% macro icon_button(icon, label, href=none, onclick=none, icon_size=14, id=none, disabled=false) -%}
+{% macro icon_button(icon, label, href=none, onclick=none, icon_size=14, icon_height=none, id=none, disabled=false) -%}
 {%- if href -%}
 <a class="icon-btn" href="{{ href }}" title="{{ label }}" aria-label="{{ label }}"
-   {%- if id %} id="{{ id }}"{% endif %}>{{ icon_img(icon, icon_size) }}</a>
+   {%- if id %} id="{{ id }}"{% endif %}>{{ icon_img(icon, icon_size, height=icon_height) }}</a>
 {%- else -%}
 <button class="icon-btn" type="button" title="{{ label }}" aria-label="{{ label }}"
    {%- if id %} id="{{ id }}"{% endif %}
    {%- if disabled %} disabled{% endif %}
-   {%- if onclick %} onclick="{{ onclick }}"{% endif %}>{{ icon_img(icon, icon_size) }}</button>
+   {%- if onclick %} onclick="{{ onclick }}"{% endif %}>{{ icon_img(icon, icon_size, height=icon_height) }}</button>
 {%- endif -%}
 {%- endmacro %}
