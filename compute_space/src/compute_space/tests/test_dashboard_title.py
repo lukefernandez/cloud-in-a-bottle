@@ -1,15 +1,14 @@
 """Tests for the dashboard/layout heading name.
 
-The top-of-page ``<h1>`` (and ``<title>``) prefers the owner's configured
-username over the zone subdomain, falling back to the zone name when no username is set. With neither, the
-``<title>`` is "Cloud in a Bottle" and the heading is left out. The name is exposed to templates via the
-``owner_name`` callable installed in ``_template_globals``.
+The top-of-page ``<h1>`` and ``<title>`` show the space name the owner sets in Settings, or "My Cloud in a Bottle"
+when none is set. The name is exposed to templates via the ``space_name`` callable installed in
+``_template_globals``.
 """
 
 from __future__ import annotations
-
 import json
 import sqlite3
+import re
 from collections.abc import Iterator
 from contextlib import closing
 from pathlib import Path
@@ -24,9 +23,10 @@ from litestar.testing import TestClient
 
 from compute_space.config import provide_config
 from compute_space.config import set_active_config
-from compute_space.core.auth.auth import update_owner_username
 from compute_space.core.domains import Domain
 from compute_space.core.domains import seed_domains
+from compute_space.core.settings_store import set_setting
+from compute_space.core.space_name import SPACE_NAME_KEY
 from compute_space.db import get_db
 from compute_space.db import provide_db
 from compute_space.db.connection import init_db
@@ -35,18 +35,7 @@ from compute_space.web.routes.pages.apps import dashboard
 from compute_space.web.routes.pages.settings import settings_page
 
 from ._litestar_helpers import auth_cookie
-from ._litestar_helpers import seed_user
 from .conftest import _make_test_config
-
-
-def _seed_username(db_path: str, username: str) -> None:
-    conn = sqlite3.connect(db_path)
-    try:
-        conn.row_factory = sqlite3.Row
-        update_owner_username(conn, username)
-        conn.commit()
-    finally:
-        conn.close()
 
 
 @pytest.fixture
@@ -84,34 +73,51 @@ def _build_app(cfg: Any) -> Litestar:
     return app
 
 
-def test_heading_uses_zone_name_when_no_username(cfg: Any) -> None:
-    set_active_config(cfg)
-    # auth_cookie seeds a user named "owner" (the default), so to exercise the
-    # *fallback* we clear the username to empty after seeding.
-    cookie = auth_cookie(cfg, username="owner")
-    _seed_username(cfg.db_path, "")  # simulate "no username set"
-
+def _get_pages(cfg: Any) -> tuple[str, str]:
+    """The dashboard and settings HTML."""
     with TestClient(app=_build_app(cfg)) as client:
-        client.cookies.update(cookie)
-        resp = client.get("/dashboard")
-    assert resp.status_code == 200
-    assert "Alice-zone's Space" in resp.text
-    assert "Owner's Space" not in resp.text
+        client.cookies.update(auth_cookie(cfg, username="owner"))
+        dashboard_resp = client.get("/dashboard")
+        settings_resp = client.get("/settings")
+    assert dashboard_resp.status_code == settings_resp.status_code == 200
+    return dashboard_resp.text, settings_resp.text
 
 
-def test_heading_uses_owner_username_when_set(cfg: Any) -> None:
+def _store_space_name(name: str) -> None:
+    with closing(get_db()) as db:
+        set_setting(db, SPACE_NAME_KEY, name)
+
+
+def test_heading_defaults_to_my_cloud_in_a_bottle(cfg: Any) -> None:
     set_active_config(cfg)
-    cookie = auth_cookie(cfg, username="owner")
-    _seed_username(cfg.db_path, "alice")
+    dashboard_html, settings_html = _get_pages(cfg)
+    assert "<title>My Cloud in a Bottle - Dashboard</title>" in dashboard_html
+    assert '<h1 class="masthead__name">My Cloud in a Bottle</h1>' in dashboard_html
+    assert re.search(r'id="space-name-input"[^>]*placeholder="My Cloud in a Bottle"\s+value=""', settings_html)
 
-    with TestClient(app=_build_app(cfg)) as client:
-        client.cookies.update(cookie)
-        resp = client.get("/dashboard")
-    assert resp.status_code == 200
-    assert "<title>Alice's Space - Dashboard</title>" in resp.text
-    assert "Alice's Space</h1>" in resp.text
-    # The zone subdomain must not drive the heading.
-    assert "Alice-zone's Space" not in resp.text
+
+def test_heading_shows_custom_space_name_as_typed(cfg: Any) -> None:
+    set_active_config(cfg)
+    _store_space_name("luke's workshop")
+    dashboard_html, settings_html = _get_pages(cfg)
+    assert "<title>luke&#39;s workshop - Dashboard</title>" in dashboard_html
+    assert '<h1 class="masthead__name">luke&#39;s workshop</h1>' in dashboard_html
+    assert 'value="luke&#39;s workshop"' in settings_html
+
+
+def test_blank_space_name_falls_back_to_default(cfg: Any) -> None:
+    set_active_config(cfg)
+    _store_space_name("   ")
+    assert '<h1 class="masthead__name">My Cloud in a Bottle</h1>' in _get_pages(cfg)[0]
+
+
+def test_space_name_html_is_escaped(cfg: Any) -> None:
+    set_active_config(cfg)
+    _store_space_name("<b>Bold</b> & co")
+    html = _get_pages(cfg)[0]
+    assert "<title>&lt;b&gt;Bold&lt;/b&gt; &amp; co - Dashboard</title>" in html
+    assert '<h1 class="masthead__name">&lt;b&gt;Bold&lt;/b&gt; &amp; co</h1>' in html
+    assert "<b>Bold" not in html
 
 
 def test_settings_renders_logout_button(cfg: Any) -> None:
@@ -153,33 +159,15 @@ def test_settings_renders_domains_section(cfg: Any) -> None:
     assert "js/domains.js" in settings_resp.text
 
 
-def test_owner_name_global_reads_live(cfg: Any) -> None:
-    set_active_config(cfg)
-    globals_ = _template_globals(cfg, Path("static"))
-    owner_name = globals_["owner_name"]
-
-    # Pre-setup (no user row) -> None so the heading falls back to zone_name.
-    assert owner_name() is None
-
-    seed_user(cfg.db_path, username="bob")
-    assert owner_name() == "bob"
-
-    # Changing the username is reflected immediately (read live, not cached).
-    _seed_username(cfg.db_path, "carol")
-    assert owner_name() == "carol"
-
-
-def test_zone_name_global_reads_live(tmp_path: Path) -> None:
+def test_zone_domain_global_reads_live(tmp_path: Path) -> None:
     cfg = _make_test_config(tmp_path, zone_domain="alice-zone.example.com", seed_primary=False)
     init_db(cfg.db_path)
     set_active_config(cfg)
     globals_ = _template_globals(cfg, Path("static"))
     zone_domain = globals_["zone_domain"]
-    zone_name = globals_["zone_name"]
 
-    # Pre-seed (no primary row) -> empty/None so the heading falls back.
+    # Pre-seed (no primary row) -> empty.
     assert zone_domain() == ""
-    assert zone_name() is None
 
     with closing(get_db()) as db:
         seed_domains(db, Domain(name="alice-zone.example.com", tls=False), [])

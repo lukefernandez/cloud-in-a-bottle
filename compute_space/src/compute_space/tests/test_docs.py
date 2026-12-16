@@ -31,6 +31,7 @@ from __future__ import annotations
 import re
 import time
 from collections.abc import Iterator
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -45,6 +46,8 @@ import compute_space.web.routes.docs as docs_routes
 from compute_space.config import provide_config
 from compute_space.config import set_active_config
 from compute_space.core.apps import RESERVED_PATHS
+from compute_space.core.space_name import write_space_name
+from compute_space.db import get_db
 from compute_space.db import init_db
 from compute_space.db import provide_db
 from compute_space.tests._litestar_helpers import stash_zone_middleware
@@ -235,6 +238,13 @@ def test_page_carries_space_nav_with_docs_current(client_with_docs: TestClient[L
     assert 'href="/docs/" aria-current="page"' in body
     assert 'href="/terminal/"' in body
     assert 'href="/settings"' in body
+
+
+def test_masthead_shows_space_name(client_with_docs: TestClient[Litestar]) -> None:
+    assert '<h1 class="masthead__name">My Cloud in a Bottle</h1>' in client_with_docs.get("/docs/").text
+    with closing(get_db()) as db:
+        write_space_name(db, "Luke's Workshop")
+    assert '<h1 class="masthead__name">Luke&#39;s Workshop</h1>' in client_with_docs.get("/docs/").text
 
 
 def test_docs_in_space_nav_links_stay_in_same_tab(client_with_docs: TestClient[Litestar]) -> None:

@@ -1,6 +1,5 @@
-{#- Owner username (if set) takes precedence over the zone subdomain for the
-   instance name shown in the title + masthead. Computed once and reused below. -#}
-{%- set display_name = owner_name() or zone_name() -%}
+{#- The owner's name for the space, shown in the title + masthead. Computed once and reused below. -#}
+{%- set display_name = space_name() -%}
 {#- The logo doubles as the way home, so it is a link everywhere except on the dashboard itself. -#}
 {%- set on_dashboard = request.url.path.rstrip('/') in ('', '/dashboard') -%}
 {# with context: nav_tabs reads `request` to mark the current page #}
@@ -14,7 +13,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>{% if display_name %}{{ display_name|capitalize }}'s Space{% else %}Cloud in a Bottle{% endif %}{% block title_suffix %}{% endblock %}</title>
+  <title>{{ display_name }}{% block title_suffix %}{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{{ static_url('img/favicon.svg') }}">
   {#- The Latin faces every page sets text in. Fetched up front so they are usually in by first paint: swapping
       them in later changes line heights and moves the page. The URLs match fonts.css exactly, or the preload is
