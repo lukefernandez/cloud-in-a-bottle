@@ -7,6 +7,17 @@
 {% from "_components/section.html" import section_head %}
 {% from "_components/empty.html" import empty %}
 
+{% macro app_group(label, group_apps) -%}
+{%- if group_apps %}
+<div class="app-group">
+  {{ section_head(label, level=3) }}
+  <div class="app-list">
+    {% for app in group_apps %}{{ app_row(app) }}{% endfor %}
+  </div>
+</div>
+{%- endif %}
+{%- endmacro %}
+
 {% block title_suffix %} - Dashboard{% endblock %}
 
 {#- The hamburger is the dashboard's phone nav; no other page renders one. -#}
@@ -40,9 +51,8 @@
   {% endcall %}
 
   {% if apps %}
-  <div class="app-list" id="app-list">
-    {% for app in apps %}{{ app_row(app) }}{% endfor %}
-  </div>
+  {{ app_group("Added by you", own_apps) }}
+  {{ app_group("Default apps", default_apps) }}
   {{ empty("No apps match that filter.", id="no-matches", hidden=true) }}
   {% else %}
   {% call empty() %}No apps deployed yet. <a href="/add_app">Deploy one now.</a>{% endcall %}
