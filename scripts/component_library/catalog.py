@@ -80,7 +80,7 @@ COMPONENTS = (
         summary="The logo and the space's name. It sits at the top of every in-space page.",
         macro="masthead",
         classes=("masthead",),
-        controls=(Text("display_name", "rose"), Toggle("on_dashboard", label="On the dashboard")),
+        controls=(Text("display_name", "My Cloud in a Bottle"), Toggle("on_dashboard", label="On the dashboard")),
         notes=("Off the dashboard the logo links home.",),
     ),
     Component(
