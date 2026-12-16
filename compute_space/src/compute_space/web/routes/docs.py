@@ -82,11 +82,10 @@ from pygments.lexers import get_lexer_by_name
 from pygments.util import ClassNotFound
 
 from compute_space.config import get_config
-from compute_space.core.auth.auth import read_owner_username
-from compute_space.core.domains import Domain
-from compute_space.core.domains import primary_domain_or_none
 from compute_space.core.git_ops import SOURCE_URL
 from compute_space.core.logging import logger
+from compute_space.core.space_name import DEFAULT_SPACE_NAME
+from compute_space.core.space_name import read_space_name
 from compute_space.db import get_db
 from compute_space.web.helpers.static import STATIC_DIR
 from compute_space.web.helpers.static import make_static_url
@@ -112,31 +111,24 @@ _ALL_MARKDOWN_PATH = "/docs/all.md"
 # ─── Space navigation header ────────────────────────────────────────
 
 
-def _space_display_name() -> str | None:
-    """The instance name shown in the nav header — owner username if
-    set, else the zone subdomain, mirroring ``layout.html``.
+def _space_name() -> str:
+    """The space name shown in the nav header, as ``layout.html`` shows it.
 
-    Every lookup is wrapped defensively: the docs template renders
+    The lookup is wrapped defensively: the docs template renders
     through a standalone Jinja environment (not the app engine), so the
     header must degrade gracefully rather than break the manual if the
-    DB or the active primary domain is unavailable (e.g. pre-setup, or a
-    route-level test harness).
+    DB is unavailable (e.g. pre-setup, or a route-level test harness).
     """
-    owner: str | None = None
-    primary: Domain | None = None
     try:
         with closing(get_db()) as db:
-            owner = read_owner_username(db)
-            primary = primary_domain_or_none(db)
+            return read_space_name(db)
     except Exception as exc:
         # Benign pre-setup / uninitialised-DB paths (and the route-level
-        # test harness) land here; the header just falls back to the zone
-        # name.  Debug-level so we don't spam ERROR logs for an expected,
+        # test harness) land here; the header just shows the default name.
+        # Debug-level so we don't spam ERROR logs for an expected,
         # non-fatal condition.
-        logger.debug("could not read docs header identity: {}", exc)
-    if owner:
-        return owner
-    return primary.name.split(".")[0] if primary else None
+        logger.debug("could not read docs header space name: {}", exc)
+        return DEFAULT_SPACE_NAME
 
 
 # ─── Markdown engine ────────────────────────────────────────────────
@@ -415,7 +407,7 @@ def _resolve_doc_path(slug: str) -> Path:
 # separate file so the docs feature is self-contained: one .py file
 # is the entire serving surface.  The CSS matches the dashboard's
 # system-font stack, #36c accent, #ddd borders, #f5f5f5 muted bg.
-_TEMPLATE = """{% from "_components/icon_nav.html" import icon_nav %}{% from "_components/nav_back.html" import nav_back %}<!DOCTYPE html>
+_TEMPLATE = """{% from "_components/icon_nav.html" import icon_nav %}{% from "_components/masthead.html" import masthead %}{% from "_components/nav_back.html" import nav_back %}<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -497,8 +489,8 @@ _TEMPLATE = """{% from "_components/icon_nav.html" import icon_nav %}{% from "_c
       background: #e8f0fe;
     }
     /* line-height lives on the prose column only (like the dashboard's
-       default body line-height) so the space-title h1 above renders at
-       the same height as layout.html's <h1> — otherwise the nav row would
+       default body line-height) so the masthead above renders at
+       the same height as layout.html's — otherwise the nav row would
        sit lower here than on the dashboard and appear to jump on nav. */
     main.content {
       flex: 1;
@@ -621,19 +613,13 @@ _TEMPLATE = """{% from "_components/icon_nav.html" import icon_nav %}{% from "_c
     /* The back link is positioned out of flow (components.css), so the header
        reserves a band tall enough to hold it rather than sitting under it. */
     .nav-back + .space-header { padding-top: 3em; }
-    .space-header h1.space-title {
-      font-family: var(--font-sans); font-size: var(--text-body-lg); font-weight: var(--weight-emphasized);
-      margin: 0 0 0.5em;
-    }
-    .space-header h1.space-title a { color: inherit; text-decoration: none; }
-    .space-header h1.space-title a:hover { text-decoration: underline; }
     {{ pygments_css }}
   </style>
 </head>
 <body>
   {{ nav_back() }}
   <header class="space-header">
-    <h1 class="space-title"><a href="/dashboard" title="Back to the dashboard">{% if display_name %}{{ display_name }}'s personal compute space{% else %}Cloud in a Bottle{% endif %}</a></h1>
+    {{ masthead(display_name) }}
     {{ icon_nav() }}
   </header>
   <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
@@ -919,7 +905,7 @@ def _render_doc(slug: str) -> Response[str]:
         prev_link=prev_l,
         next_link=next_l,
         pygments_css=PYGMENTS_CSS,
-        display_name=_space_display_name(),
+        display_name=_space_name(),
         source_url=SOURCE_URL,
         manual_copy_button=_copy_button(_ALL_MARKDOWN_PATH, _MANUAL_TIP, "Copy the entire manual as Markdown"),
     )

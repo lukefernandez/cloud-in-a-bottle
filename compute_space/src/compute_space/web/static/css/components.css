@@ -11,7 +11,7 @@
   font-size: clamp(var(--text-body-md), 2.2vw, var(--text-body-lg));
   font-weight: var(--weight-emphasized);
   line-height: var(--leading-loose);
-  /* The owner name arrives lowercase; title case matches the Figma heading. */
+  /* Title case matches the Figma heading. */
   text-transform: capitalize;
 }
 
@@ -34,8 +34,34 @@ a.banner__text:hover {
   text-decoration: underline;
 }
 
+/* ── Masthead ───────────────────────────────────────────────────────────
+   The logo on the left and the space's name on the right, at the top of every
+   in-space page. Named fonts and colours: the docs page links no base.css. */
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-6);
+}
+
+.masthead__logo {
+  display: block;
+}
+
+.masthead__name {
+  margin: 0;
+  color: var(--fg-primary);
+  font-family: var(--font-sans);
+  font-size: clamp(var(--text-body-md), 2.2vw, var(--text-body-lg));
+  font-weight: var(--weight-emphasized);
+  line-height: var(--leading-body-md);
+  text-align: right;
+}
+
 /* ── Icon nav ───────────────────────────────────────────────────────────
-   The entire compute-space navigation, sitting under the banner on every
+   The entire compute-space navigation, sitting under the masthead on every
    page. Right-aligned so it reads as a toolbar rather than a tab strip. */
 
 .icon-nav {
@@ -153,7 +179,7 @@ a.banner__text:hover {
 
    Out of flow on purpose: the column reserves the same top padding on every
    page, and the link drops into that reserved band. In flow it would push the
-   banner down only on the pages that have one, so the header would jump as you
+   masthead down only on the pages that have one, so the header would jump as you
    navigated. `top` + its 36px line box exactly fill `.layout`'s padding-top. */
 
 .nav-back {
