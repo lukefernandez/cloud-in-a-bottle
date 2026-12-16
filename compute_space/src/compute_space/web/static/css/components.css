@@ -56,7 +56,7 @@ a.banner__text:hover {
   font-family: var(--font-sans);
   font-size: clamp(var(--text-body-md), 2.2vw, var(--text-body-lg));
   font-weight: var(--weight-emphasized);
-  line-height: var(--leading-loose);
+  line-height: var(--leading-body-md);
   text-align: right;
 }
 
