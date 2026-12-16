@@ -5,13 +5,11 @@
     On a wide screen this is three icons on every page. Below the layout
     breakpoint the icons are hidden and only the dashboard keeps a nav: the
     hamburger, standing in for the tiles and the icon row, which are both hidden
-    at that width. Every other page's phone nav is the back link alone — one way
-    out, to the page that has the rest.
+    at that width. Every other page's phone nav is the logo, which links to the
+    dashboard.
 
     `on_dashboard` also puts the tiles' "Dashboard" heading back on the phone
-    row, since hiding them takes their section heading with them.
-
-    The way home is not here — see _components/nav_back.html. -#}
+    row, since hiding them takes their section heading with them. -#}
 {% from "_components/icon_button.html" import icon_button %}
 {# with context: nav_menu calls app_url(), which reads `request` to keep the catalog link on the arriving domain + port #}
 {% from "_components/nav_menu.html" import nav_menu with context %}

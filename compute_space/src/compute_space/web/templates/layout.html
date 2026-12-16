@@ -7,7 +7,6 @@
 {# with context: nav_menu (imported below icon_nav) calls app_url(), which reads `request` — the whole chain must carry context #}
 {% from "_components/icon_nav.html" import icon_nav with context %}
 {% from "_components/masthead.html" import masthead %}
-{% from "_components/nav_back.html" import nav_back %}
 {#- Child templates can use page_theme too: settings.html preselects the current choices from it. -#}
 {%- set page_theme = theme() %}
 <!DOCTYPE html>
@@ -46,7 +45,6 @@
   </div>
   <div class="deco-grass" aria-hidden="true"></div>
 
-  {% if not on_dashboard %}{{ nav_back() }}{% endif %}
   <div class="layout {% block layout_class %}{% endblock %}">
     {{ masthead(display_name, on_dashboard) }}
     {#- The catalog vars come from the dashboard route and are undefined (falsy) elsewhere;
