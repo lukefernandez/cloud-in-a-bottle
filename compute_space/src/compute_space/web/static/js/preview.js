@@ -49,21 +49,21 @@
   }
   function simulateReady(delay) { setTimeout(function () { setSeedState('ready'); }, delay); }
 
-  // Setup: submitting goes on to the deploying dashboard instead of posting.
+  // Setup: the fields are inert boxes; submitting goes on to the deploying dashboard instead of posting.
   var form = document.getElementById('setup-form');
+  function fillPasswords() {
+    document.getElementById('password').textContent = '\u2022'.repeat(12);
+    document.getElementById('confirm-password').textContent = '\u2022'.repeat(12);
+  }
   if (form) {
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      var pw = document.getElementById('password'), cf = document.getElementById('confirm-password');
-      if (!pw.value || !cf.value) return; // the browser's own required-field check applies on a real submit
-      if (pw.value !== cf.value) { cf.setCustomValidity('Passwords do not match'); cf.reportValidity(); return; }
       var btn = document.getElementById('submit-btn');
       btn.disabled = true;
       btn.textContent = 'Setting up\u2026';
       setTimeout(function () { location.href = url('deploying', { auto: true }); }, 900);
     }, true);
-    document.getElementById('confirm-password').addEventListener('input', function (e) { e.target.setCustomValidity(''); });
   }
 
   // Dismiss: the panel goes (welcome.js), then the dismissed dashboard, without recording it.
@@ -130,8 +130,7 @@
   if (params.get('play') === '1') flow('setup');
   if (state === 'setup' && flowing() === 'setup') {
     setTimeout(function () {
-      document.getElementById('password').value = 'preview-password';
-      document.getElementById('confirm-password').value = 'preview-password';
+      fillPasswords();
       flow('deploying');
       form.requestSubmit();
     }, 2200);

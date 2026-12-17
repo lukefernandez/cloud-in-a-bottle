@@ -38,6 +38,9 @@ def test_preview_states_render_and_leave_the_instance_alone(cfg: Config) -> None
         assert 'id="welcome"' not in dismissed and 'data-app-name="mealie"' in dismissed
         setup = client.get("/dashboard?preview=setup").text
         assert 'id="setup-form"' in setup and 'data-preview="setup"' in setup
+        # Inert fields: no inputs for password managers to fill, no validation to block the demo.
+        assert "<input" not in setup and "required" not in setup and "novalidate" in setup
+        assert setup.count('class="preview-input"') == 3
         real = client.get("/dashboard").text
         assert "notes" in real and "preview.js" not in real
     assert _dump(cfg) == before
@@ -74,3 +77,9 @@ def test_preview_requires_the_owner(cfg: Config) -> None:  # noqa: F811
     assert "mealie" not in resp.text
 
 
+def test_real_setup_form_keeps_its_password_inputs() -> None:
+    from compute_space.web.helpers.templates import STANDALONE_JINJA_ENV
+
+    html = STANDALONE_JINJA_ENV.get_template("setup.html").render(claim="", username=None, error=None)
+    assert 'type="password" id="password" name="password" autocomplete="new-password" required' in html
+    assert "novalidate" not in html and "preview-input" not in html and "username-validation.js" in html
