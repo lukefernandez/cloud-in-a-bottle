@@ -10,6 +10,7 @@ from litestar.testing import TestClient
 from compute_space.config import Config
 from compute_space.config import set_active_config
 from compute_space.core.welcome import write_welcome_dismissed
+from compute_space.web.helpers.templates import STANDALONE_JINJA_ENV
 
 from .test_welcome import _build_app
 from .test_welcome import _client
@@ -18,8 +19,8 @@ from .test_welcome import _panel_state
 from .test_welcome import cfg  # noqa: F401  (fixture)
 
 
-def _dump(cfg: Config) -> list[str]:
-    with closing(sqlite3.connect(cfg.db_path)) as db:
+def _dump(config: Config) -> list[str]:
+    with closing(sqlite3.connect(config.db_path)) as db:
         return [r for r in db.iterdump() if r.startswith(('INSERT INTO "apps"', 'INSERT INTO "settings"'))]
 
 
@@ -78,8 +79,6 @@ def test_preview_requires_the_owner(cfg: Config) -> None:  # noqa: F811
 
 
 def test_real_setup_form_keeps_its_password_inputs() -> None:
-    from compute_space.web.helpers.templates import STANDALONE_JINJA_ENV
-
     html = STANDALONE_JINJA_ENV.get_template("setup.html").render(claim="", username=None, error=None)
     assert 'type="password" id="password" name="password" autocomplete="new-password" required' in html
     assert "novalidate" not in html and "preview-input" not in html and "username-validation.js" in html

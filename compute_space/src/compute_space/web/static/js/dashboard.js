@@ -75,9 +75,6 @@ function applyFilter() {
     row.hidden = !hit || row.dataset.gone === '1';
     if (!row.hidden) matches++;
   });
-  document.querySelectorAll('.app-group').forEach(function(group) {
-    group.hidden = !group.querySelector('.app-row:not([hidden])');
-  });
   var empty = document.getElementById('no-matches');
   if (empty) empty.hidden = !term || matches > 0;
 }

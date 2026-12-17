@@ -141,7 +141,7 @@ def test_catalog_link_points_at_the_installed_catalog_or_the_deploy_page(cfg: Co
         _insert_app(cfg, "catalog", "https://github.com/cloud-in-a-bottle/app-catalog", "running")
         after = client.get("/dashboard").text
     assert 'href="http://catalog.alice-zone.example.com/" target="_blank" rel="noopener"' in after
-    assert "data-spotlight=\".app-list .app-row[data-app-name='catalog']\">catalog</a>" in after
+    assert "data-spotlight=\"#app-list .app-row[data-app-name='catalog']\">catalog</a>" in after
 
 
 def test_dismissing_records_the_choice_and_hides_the_panel(cfg: Config) -> None:

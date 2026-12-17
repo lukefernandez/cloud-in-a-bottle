@@ -11,7 +11,7 @@
   font-size: clamp(var(--text-body-md), 2.2vw, var(--text-body-lg));
   font-weight: var(--weight-emphasized);
   line-height: var(--leading-loose);
-  /* Title case matches the Figma heading. */
+  /* The owner name arrives lowercase; title case matches the Figma heading. */
   text-transform: capitalize;
 }
 
@@ -34,66 +34,8 @@ a.banner__text:hover {
   text-decoration: underline;
 }
 
-/* ── Masthead ───────────────────────────────────────────────────────────
-   The logo on the left and the space's name on the right, at the top of every
-   in-space page. Named fonts and colours: the docs page links no base.css. */
-
-.masthead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin: 0 0 var(--space-6);
-}
-
-.masthead__logo {
-  display: block;
-}
-
-.masthead__name {
-  margin: 0;
-  color: var(--fg-primary);
-  font-family: var(--font-sans);
-  font-size: clamp(var(--text-body-md), 2.2vw, var(--text-body-lg));
-  font-weight: var(--weight-emphasized);
-  line-height: var(--leading-body-md);
-  text-align: right;
-}
-
-
-/* ── Lockup ─────────────────────────────────────────────────────────────
-   The bottle and the product's name, as on cloudinabottle.org, centred above
-   the panel on the sign-in and setup pages. */
-
-.lockup {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: calc(var(--space-4) * 0.8);
-  margin-bottom: var(--space-7);
-}
-
-.lockup__mark {
-  display: block;
-  width: calc(52px * 0.8);
-  height: calc(36px * 0.8);
-}
-
-.lockup__wordmark {
-  color: var(--fg-primary);
-  font-family: var(--font-wordmark);
-  font-size: calc(36px * 0.8 * 0.73); /* the site's ratio to the bottle's height */
-  font-weight: var(--weight-emphasized);
-  font-stretch: 75%;
-  letter-spacing: -0.02em;
-  word-spacing: -0.2em;
-  line-height: 1;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
 /* ── Tab strip ──────────────────────────────────────────────────────────
-   The entire compute-space navigation, sitting under the masthead on every
+   The entire compute-space navigation, sitting under the banner on every
    page: text links on a rule, the current page carried by weight and a bar
    on the rule. Dashboard on the left, everywhere else grouped on the right,
    so the row reads as "where you are on one side, the way elsewhere on the
@@ -525,18 +467,6 @@ h2.section-title {
 }
 
 /* ── App list ───────────────────────────────────────────────────────── */
-
-.app-group + .app-group {
-  margin-top: var(--space-5);
-}
-
-.app-group .section-label {
-  color: var(--fg-secondary);
-  font-weight: var(--weight-regular);
-  letter-spacing: normal;
-  text-transform: none;
-  opacity: 1;
-}
 
 .app-list {
   box-shadow: var(--shadow-card);
