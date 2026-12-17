@@ -18,6 +18,7 @@ from compute_space.config import Config
 from compute_space.core.app_id import is_valid_app_name
 from compute_space.core.apps import deserialize_links
 from compute_space.core.auth.permissions_v2 import get_all_permissions_v2
+from compute_space.core.default_apps import default_app_ids
 from compute_space.core.domains import Domain
 from compute_space.core.domains import host_with_request_port
 from compute_space.core.git_ops import get_branch_name
@@ -60,6 +61,7 @@ async def dashboard(
             return Template(template_name="setup.html", context={"claim": "", "preview": "setup"})
         return Template(template_name="dashboard.html", context=preview_context(preview))
     apps_list = db.execute("SELECT * FROM apps ORDER BY name").fetchall()
+    default_ids = default_app_ids(config, apps_list)
     catalog_installed = db.execute("SELECT 1 FROM apps WHERE name = ?", (CATALOG_APP_NAME,)).fetchone() is not None
     # The welcome panel: shown until the owner dismisses it, with the apps the instance was provisioned with.
     welcome_dismissed = read_welcome_dismissed(db)
@@ -68,6 +70,8 @@ async def dashboard(
         template_name="dashboard.html",
         context={
             "apps": apps_list,
+            "own_apps": [app for app in apps_list if app["app_id"] not in default_ids],
+            "default_apps": [app for app in apps_list if app["app_id"] in default_ids],
             "catalog_installed": catalog_installed,
             "catalog_app_name": CATALOG_APP_NAME,
             "welcome_dismissed": welcome_dismissed,
