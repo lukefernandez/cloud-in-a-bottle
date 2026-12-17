@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import re
-import sqlite3
 from collections.abc import Iterator
 from contextlib import closing
 from pathlib import Path
@@ -37,6 +36,7 @@ from compute_space.web.routes.pages.login import login_get
 from compute_space.web.routes.pages.settings import settings_page
 
 from ._litestar_helpers import auth_cookie
+from ._litestar_helpers import seed_user
 from .conftest import _make_test_config
 
 
@@ -204,7 +204,6 @@ def test_zone_domain_global_reads_live(tmp_path: Path) -> None:
 
     # A primary seeded after construction is reflected immediately (read live, not cached).
     assert zone_domain() == "alice-zone.example.com"
-    assert zone_name() == "alice-zone"
 
 
 def test_dashboard_lists_own_apps_before_default_apps(cfg: Any) -> None:

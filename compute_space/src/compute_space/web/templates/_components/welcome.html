@@ -86,7 +86,7 @@
       <p>Install one-click apps from the
         {%- if catalog_installed %}
         <a href="{{ app_url(catalog_app_name) }}" target="_blank" rel="noopener"
-           data-spotlight="#app-list .app-row[data-app-name='{{ catalog_app_name }}']">catalog</a>,
+           data-spotlight=".app-list .app-row[data-app-name='{{ catalog_app_name }}']">catalog</a>,
         {%- else %}
         <a href="/add_app" data-spotlight=".tabs__tab[href='/add_app'], #new-app-btn">catalog</a>,
         {%- endif %}
