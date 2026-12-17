@@ -137,7 +137,7 @@
   var sep = document.createElement('span'); sep.className = 'pv-sep'; bar.appendChild(sep);
   var play = document.createElement('button');
   play.type = 'button'; play.className = 'pv-auto'; play.textContent = '\u25b6 Auto-play flow';
-  play.title = 'Sign up \u2192 configure \u2192 provisioning \u2192 setup \u2192 deploying \u2192 ready \u2192 dismissed';
+  play.title = 'Sign up \u2192 configure \u2192 provisioning \u2192 setup \u2192 deploying \u2192 ready \u2192 failed \u2192 no seed \u2192 dismissed';
   play.addEventListener('click', function () {
     if (state !== 'signup') { location.href = url('signup', { play: true }); return; }
     startFlow();
@@ -164,7 +164,7 @@
   markBar();
 
   // Auto-play: signup -> configure -> provisioning -> setup fills itself in and submits,
-  // deploying becomes ready, ready is dismissed.
+  // deploying becomes ready, then failed, no seed and dismissed.
   function flow(step) { try { sessionStorage.setItem('pv-flow', step); } catch (e) {} }
   function flowing() { try { return sessionStorage.getItem('pv-flow'); } catch (e) { return null; } }
   function startFlow() {
@@ -188,7 +188,15 @@
   }
   if (state === 'deploying' && params.get('auto') === '1' && flowing() === 'deploying') {
     flow('ready');
-    setTimeout(function () { if (state === 'ready') location.href = url('dismissed'); }, 6500);
+    // Then on through the rest of the pill, left to right: ready -> failed -> none -> dismissed.
+    setTimeout(function () { if (state === 'ready') location.href = url('failed', { play: true }); }, 5500);
+  }
+
+  if (state === 'failed' && params.get('play') === '1') {
+    setTimeout(function () { location.href = url('none', { play: true }); }, 3000);
+  }
+  if (state === 'none' && params.get('play') === '1') {
+    setTimeout(function () { location.href = url('dismissed'); }, 3000);
   }
 
   document.addEventListener('keydown', function (e) {
