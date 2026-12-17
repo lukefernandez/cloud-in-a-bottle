@@ -6,7 +6,8 @@ from typing import Any
 
 from compute_space.core.seed_apps import SeedApp
 
-PREVIEW_STATES = ("setup", "deploying", "ready", "failed", "none", "dismissed")
+HOSTED_STATES = ("signup", "configure", "provisioning")
+PREVIEW_STATES = (*HOSTED_STATES, "setup", "deploying", "ready", "failed", "none", "dismissed")
 
 MEALIE_REPO = "https://github.com/cloud-in-a-bottle/bottled-mealie"
 _MEALIE_ID = "previewmeali"

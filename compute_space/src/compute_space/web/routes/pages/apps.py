@@ -33,6 +33,7 @@ from compute_space.core.service_interface.resolve import resolve_provider
 from compute_space.core.welcome import read_welcome_dismissed
 from compute_space.web.auth.auth import require_owner_auth
 from compute_space.web.helpers.zone import zone_for_request
+from compute_space.web.preview import HOSTED_STATES
 from compute_space.web.preview import PREVIEW_STATES
 from compute_space.web.preview import preview_context
 
@@ -53,6 +54,8 @@ async def dashboard(
 ) -> Template:
     # Demo preview: mock onboarding states, rendered without touching the instance (see web/preview.py).
     if preview in PREVIEW_STATES:
+        if preview in HOSTED_STATES:
+            return Template(template_name="preview_hosted.html", context={"preview": preview})
         if preview == "setup":
             return Template(template_name="setup.html", context={"claim": "", "preview": "setup"})
         return Template(template_name="dashboard.html", context=preview_context(preview))

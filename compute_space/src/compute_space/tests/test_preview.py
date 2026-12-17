@@ -82,3 +82,20 @@ def test_real_setup_form_keeps_its_password_inputs() -> None:
     html = STANDALONE_JINJA_ENV.get_template("setup.html").render(claim="", username=None, error=None)
     assert 'type="password" id="password" name="password" autocomplete="new-password" required' in html
     assert "novalidate" not in html and "preview-input" not in html and "username-validation.js" in html
+
+
+def test_hosted_preview_states_render_without_form_controls(cfg: Config) -> None:  # noqa: F811
+    before = _dump(cfg)
+    expected = {
+        "signup": "Create your account",
+        "configure": "Your space comes with <strong>Mealie</strong>",
+        "provisioning": "Provisioning your space",
+    }
+    with _client(cfg) as client:
+        for state, text in expected.items():
+            resp = client.get(f"/dashboard?preview={state}")
+            assert resp.status_code == 200, state
+            assert text in resp.text, state
+            assert f'data-preview="{state}"' in resp.text
+            assert "<input" not in resp.text and "<textarea" not in resp.text
+    assert _dump(cfg) == before

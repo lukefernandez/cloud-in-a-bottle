@@ -1,8 +1,11 @@
 // Demo preview of the onboarding states (/dashboard?preview=<state>). Switches states by URL, fakes the
-// setup submit, dismiss and deploy progress in the browser, and never sends a write to the instance.
+// hosted-spaces steps, setup submit, dismiss and deploy progress in the browser, and never sends a write.
 (function () {
-  var STATES = ['setup', 'deploying', 'ready', 'failed', 'none', 'dismissed'];
-  var LABELS = { setup: 'Setup', deploying: 'Deploying', ready: 'Ready', failed: 'Failed', none: 'No seed', dismissed: 'Dismissed' };
+  var STATES = ['signup', 'configure', 'provisioning', 'setup', 'deploying', 'ready', 'failed', 'none', 'dismissed'];
+  var LABELS = {
+    signup: 'Sign up', configure: 'Configure', provisioning: 'Provisioning', setup: 'Setup',
+    deploying: 'Deploying', ready: 'Ready', failed: 'Failed', none: 'No seed', dismissed: 'Dismissed'
+  };
   var me = document.currentScript || document.querySelector('script[data-preview]');
   var state = me.getAttribute('data-preview');
   var params = new URLSearchParams(location.search);
@@ -13,6 +16,7 @@
     var q = new URLSearchParams({ preview: next });
     if (opts.controls === false || !controls) q.set('controls', '0');
     if (opts.auto) q.set('auto', '1');
+    if (opts.play) q.set('play', '1');
     return '/dashboard?' + q.toString();
   }
 
@@ -49,6 +53,38 @@
   }
   function simulateReady(delay) { setTimeout(function () { setSeedState('ready'); }, delay); }
 
+  // Hosted-spaces steps: a form's submit, or the "Open your space" link, moves to the next state.
+  document.querySelectorAll('form[data-next]').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      location.href = url(f.dataset.next, { play: flowing() === state });
+    });
+  });
+  document.querySelectorAll('a[data-next]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      location.href = url(a.dataset.next, { play: flowing() === 'provisioning' });
+    });
+  });
+  // Provisioning finishes after a few seconds, as the real page reloads into "Finish setup".
+  function finishProvisioning() {
+    document.getElementById('provisioning-panel').hidden = true;
+    document.getElementById('stop-provisioning').hidden = true;
+    document.getElementById('finish-setup').hidden = false;
+    document.getElementById('space-details').hidden = false;
+    document.getElementById('delete-space').hidden = false;
+    document.getElementById('running-badge').hidden = false;
+  }
+  if (state === 'provisioning') {
+    setTimeout(function () {
+      finishProvisioning();
+      if (flowing() === 'provisioning') {
+        flow('setup');
+        setTimeout(function () { location.href = url('setup', { play: true }); }, 2500);
+      }
+    }, params.get('play') === '1' || flowing() === 'provisioning' ? 4000 : 5000);
+  }
+
   // Setup: the fields are inert boxes; submitting goes on to the deploying dashboard instead of posting.
   var form = document.getElementById('setup-form');
   function fillPasswords() {
@@ -72,12 +108,15 @@
     setTimeout(function () { location.href = url('dismissed'); }, 180);
   });
 
-  // Links to other pages of the instance would leave the preview; keep the preview's own links working.
+  // Links to other pages would leave the preview; keep the preview's own links working.
   document.addEventListener('click', function (e) {
     var a = e.target.closest('a[href]');
-    if (!a || a.hasAttribute('data-spotlight')) return;
+    if (!a || a.hasAttribute('data-spotlight') || a.hasAttribute('data-next')) return;
     var href = a.getAttribute('href');
     if (href.charAt(0) === '/' && href.indexOf('/dashboard?preview=') !== 0) e.preventDefault();
+  });
+  document.querySelectorAll('.nav form, #stop-provisioning form, #delete-space form').forEach(function (f) {
+    f.addEventListener('submit', function (e) { e.preventDefault(); });
   });
 
   if (state === 'deploying' && params.get('auto') === '1') simulateReady(2500);
@@ -98,10 +137,10 @@
   var sep = document.createElement('span'); sep.className = 'pv-sep'; bar.appendChild(sep);
   var play = document.createElement('button');
   play.type = 'button'; play.className = 'pv-auto'; play.textContent = '\u25b6 Auto-play flow';
-  play.title = 'Setup \u2192 deploying \u2192 ready \u2192 dismissed';
+  play.title = 'Sign up \u2192 configure \u2192 provisioning \u2192 setup \u2192 deploying \u2192 ready \u2192 dismissed';
   play.addEventListener('click', function () {
-    if (state !== 'setup') { location.href = url('setup') + '&play=1'; return; }
-    form.requestSubmit();
+    if (state !== 'signup') { location.href = url('signup', { play: true }); return; }
+    startFlow();
   });
   bar.appendChild(play);
   var sim = document.createElement('button');
@@ -124,11 +163,23 @@
   }
   markBar();
 
-  // Auto-play: setup fills itself in and submits, deploying becomes ready, ready is dismissed.
+  // Auto-play: signup -> configure -> provisioning -> setup fills itself in and submits,
+  // deploying becomes ready, ready is dismissed.
   function flow(step) { try { sessionStorage.setItem('pv-flow', step); } catch (e) {} }
   function flowing() { try { return sessionStorage.getItem('pv-flow'); } catch (e) { return null; } }
-  if (params.get('play') === '1') flow('setup');
-  if (state === 'setup' && flowing() === 'setup') {
+  function startFlow() {
+    flow('signup');
+    var email = document.getElementById('email');
+    email.textContent = 'sam@example.com';
+    email.classList.remove('placeholder');
+    setTimeout(function () { flow('configure'); location.href = url('configure', { play: true }); }, 1400);
+  }
+  if (state === 'signup' && params.get('play') === '1') startFlow();
+  if (state === 'configure' && (params.get('play') === '1' || flowing() === 'configure')) {
+    setTimeout(function () { flow('provisioning'); location.href = url('provisioning', { play: true }); }, 2600);
+  }
+  if (state === 'provisioning' && params.get('play') === '1') flow('provisioning');
+  if (state === 'setup' && (params.get('play') === '1' || flowing() === 'setup')) {
     setTimeout(function () {
       fillPasswords();
       flow('deploying');
