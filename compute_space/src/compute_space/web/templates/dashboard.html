@@ -53,5 +53,7 @@
   "apiAppsUrl": {% if apps %}"/api/apps"{% else %}null{% endif %}
 }
 </script>
+{% if preview|default(none) %}<script>document.getElementById('page-config').textContent = '{"apiAppsUrl": null}';</script>{% endif %}
 <script src="{{ static_url('js/dashboard.js') }}"></script>
+{% if preview|default(none) %}{% include "_components/preview_bar.html" %}{% endif %}
 {% endblock %}

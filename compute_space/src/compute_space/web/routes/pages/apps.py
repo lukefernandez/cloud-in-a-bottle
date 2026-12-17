@@ -34,6 +34,8 @@ from compute_space.core.service_interface.resolve import resolve_provider
 from compute_space.core.welcome import read_welcome_dismissed
 from compute_space.web.auth.auth import require_owner_auth
 from compute_space.web.helpers.zone import zone_for_request
+from compute_space.web.preview import PREVIEW_STATES
+from compute_space.web.preview import preview_context
 
 EDIT_APP_SERVICE_URL = "github.com/cloud-in-a-bottle/claude-code-container/services/open-workspace"
 EDIT_APP_VERSION_SPEC = "<1.0"
@@ -45,7 +47,16 @@ CATALOG_REPO_URL = "https://github.com/cloud-in-a-bottle/app-catalog"
 
 
 @get(["/", "/dashboard"], guards=[require_owner_auth])
-async def dashboard(db: NamedDependency[sqlite3.Connection], config: NamedDependency[Config]) -> Template:
+async def dashboard(
+    db: NamedDependency[sqlite3.Connection],
+    config: NamedDependency[Config],
+    preview: FromQuery[str | None] = None,
+) -> Template:
+    # Demo preview: mock onboarding states, rendered without touching the instance (see web/preview.py).
+    if preview in PREVIEW_STATES:
+        if preview == "setup":
+            return Template(template_name="setup.html", context={"claim": "", "preview": "setup"})
+        return Template(template_name="dashboard.html", context=preview_context(preview))
     apps_list = db.execute("SELECT * FROM apps ORDER BY name").fetchall()
     default_ids = default_app_ids(config, apps_list)
     catalog_installed = db.execute("SELECT 1 FROM apps WHERE name = ?", (CATALOG_APP_NAME,)).fetchone() is not None

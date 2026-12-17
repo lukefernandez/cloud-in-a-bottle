@@ -1,0 +1,76 @@
+"""The demo preview (?preview=<state>) shows each onboarding state and changes nothing on the instance."""
+
+from __future__ import annotations
+
+import sqlite3
+from contextlib import closing
+
+from litestar.testing import TestClient
+
+from compute_space.config import Config
+from compute_space.config import set_active_config
+from compute_space.core.welcome import write_welcome_dismissed
+
+from .test_welcome import _build_app
+from .test_welcome import _client
+from .test_welcome import _insert_app
+from .test_welcome import _panel_state
+from .test_welcome import cfg  # noqa: F401  (fixture)
+
+
+def _dump(cfg: Config) -> list[str]:
+    with closing(sqlite3.connect(cfg.db_path)) as db:
+        return [r for r in db.iterdump() if r.startswith(('INSERT INTO "apps"', 'INSERT INTO "settings"'))]
+
+
+def test_preview_states_render_and_leave_the_instance_alone(cfg: Config) -> None:  # noqa: F811
+    _insert_app(cfg, "notes", "https://github.com/example/notes", "running")
+    before = _dump(cfg)
+    expected = {"deploying": "installing", "ready": "running", "failed": "failed", "none": "none"}
+    with _client(cfg) as client:
+        for state, panel in expected.items():
+            body = client.get(f"/dashboard?preview={state}").text
+            assert _panel_state(body) == panel, state
+            assert f'data-preview="{state}"' in body
+            assert ("mealie" in body) == (state != "none")
+            assert "notes" not in body  # mock app list, not the instance's
+        dismissed = client.get("/dashboard?preview=dismissed").text
+        assert 'id="welcome"' not in dismissed and 'data-app-name="mealie"' in dismissed
+        setup = client.get("/dashboard?preview=setup").text
+        assert 'id="setup-form"' in setup and 'data-preview="setup"' in setup
+        real = client.get("/dashboard").text
+        assert "notes" in real and "preview.js" not in real
+    assert _dump(cfg) == before
+
+
+def test_preview_shows_the_panel_even_after_the_owner_dismissed_it(cfg: Config) -> None:  # noqa: F811
+    with closing(sqlite3.connect(cfg.db_path)) as db:
+        db.row_factory = sqlite3.Row
+        write_welcome_dismissed(db)
+    with _client(cfg) as client:
+        assert 'id="welcome"' not in client.get("/dashboard").text
+        assert _panel_state(client.get("/dashboard?preview=ready").text) == "running"
+
+
+def test_without_preview_the_dashboard_has_no_switcher(cfg: Config) -> None:  # noqa: F811
+    with _client(cfg) as client:
+        body = client.get("/dashboard").text
+        assert "preview.js" not in body and "pv-bar" not in body
+        assert 'id="page-config"' in body
+        preview = client.get("/?preview=ready")
+        assert preview.status_code == 200 and 'data-preview="ready"' in preview.text
+
+
+def test_unknown_preview_falls_back_to_the_real_dashboard(cfg: Config) -> None:  # noqa: F811
+    with _client(cfg) as client:
+        assert client.get("/dashboard?preview=bogus").text == client.get("/dashboard").text
+
+
+def test_preview_requires_the_owner(cfg: Config) -> None:  # noqa: F811
+    set_active_config(cfg)
+    with TestClient(app=_build_app(cfg)) as client:
+        resp = client.get("/dashboard?preview=ready", follow_redirects=False)
+    assert resp.status_code in (302, 401, 403)
+    assert "mealie" not in resp.text
+
+

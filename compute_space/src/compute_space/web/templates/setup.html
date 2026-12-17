@@ -90,4 +90,5 @@
     btn.textContent = 'Setting up…';
   });
 </script>
+{% if preview|default(none) %}{% include "_components/preview_bar.html" %}{% endif %}
 {% endblock %}
