@@ -1,41 +1,51 @@
-{#- The dashboard's welcome panel, shown until the owner dismisses it. Three steps: the instance, the app the
-    instance was provisioned with (``seed_apps``, from config.seed_apps) and what else the space does. Without
-    a seed app the last two steps are what else the space does and the manual.
+{#- The dashboard's welcome tour, shown until the owner dismisses it: a few coach-mark cards, each pointing at
+    a real part of the dashboard through a cutout in a dimmed backdrop (welcome.js runs it; without scripting it
+    stays hidden and the dashboard is just the dashboard).
 
-    ``data-state`` on the panel is the seed apps' state as a whole (installing, running, failed, stopped) and
-    drives which headline and which per-app text shows; dashboard.js keeps it current from /api/apps, so the
-    panel changes to "ready" without a reload. Every variant is in the markup, hidden by CSS.
+    With a seed app (config.seed_apps, the app the instance was provisioned with) the tour is: welcome, that
+    app's row, the catalog, the default apps. Without one it is: welcome, the catalog, the default apps. If the
+    seed app failed to install, a single card says so instead of the tour.
 
-    The links in the last step point at controls on the page itself: with scripting, welcome.js lifts the
-    control out of a dimmed page instead of following the link. -#}
-{% from "_components/button.html" import button %}
+    ``data-state`` on the tour is the seed apps' state as a whole (installing, running, failed, stopped, none)
+    and each ``.tour-seed`` pill carries its own app's. dashboard.js keeps both current from /api/apps; the
+    ``data-when`` variants in the markup follow them through CSS, so "installing" turns into "ready" on
+    whichever card is open, and welcome.js swaps in the failure card when the state becomes failed.
 
+    ``data-target`` on a step lists the element it points at, most preferred first, separated by ``|``; the
+    first one on the page wins, and a step with none (or none found) is a centered card. -#}
 {%- macro pulse() -%}<span class="pulse" aria-hidden="true"><span></span><span></span><span></span></span>{%- endmacro -%}
 
-{%- macro app_chip(app) -%}<code class="welcome__app">{{ app.name or app.spec.rstrip("/").rsplit("/", 1)[-1] }}</code>{%- endmacro -%}
+{#- The name as the dashboard shows it (the URL's last segment until the install names the app), capitalized. -#}
+{%- macro label(app) -%}
+{%- set name = app.name or app.spec.rstrip("/").rsplit("/", 1)[-1] -%}
+{{ name[:1] | upper }}{{ name[1:] }}
+{%- endmacro -%}
 
-{%- macro seed_app(app, retry_href) -%}
-<div class="welcome-app" data-seed-spec="{{ app.spec }}"{% if app.app_id %} data-app-id="{{ app.app_id }}"{% endif %}
-     data-state="{{ app.state }}">
-  <h3 class="welcome-app__name">{{ app.name or app_chip(app) }}
-    <span class="badge badge--ok" data-when="running">Ready</span>
-    <span class="badge badge--error" data-when="failed">Install failed</span>
-    <span class="badge" data-when="stopped">Stopped</span>
-  </h3>
-  <p data-when="installing">Your app is installing, it'll be ready shortly!</p>
-  <p data-when="running">It is ready. It opens in a new tab.</p>
-  <p data-when="failed">It could not be installed automatically.
-    {%- if app.install_error %} <span class="welcome-app__error">{{ app.install_error }}</span>{% endif %}</p>
-  <p data-when="stopped">It is installed but not running.</p>
-  <div class="actions">
-    <span class="btn btn--primary" aria-disabled="true" data-when="installing">Setting up {{ pulse() }}</span>
-    {%- if app.name %}
-    <a class="btn btn--primary" href="{{ app_url(app.name) }}" target="_blank" rel="noopener" data-when="running">Open {{ app.name }}</a>
-    <a class="btn" href="/app_detail/{{ app.name }}" data-when="failed stopped">Details</a>
-    {%- else %}
-    <a class="btn btn--primary" href="{{ retry_href }}" data-when="failed">Retry install</a>
-    {%- endif %}
-  </div>
+{%- macro seed_pill(app) -%}
+<span class="tour-seed" data-seed-spec="{{ app.spec }}"{% if app.app_id %} data-app-id="{{ app.app_id }}"{% endif %}
+      data-state="{{ app.state }}">
+  <span data-when="installing">{{ pulse() }} Installing {{ label(app) }}…</span>
+  <span data-when="running"><span class="tour-seed__dot" aria-hidden="true"></span> {{ label(app) }} is ready</span>
+  <span data-when="failed"><span class="tour-seed__dot" aria-hidden="true"></span> {{ label(app) }} didn't install</span>
+  <span data-when="stopped"><span class="tour-seed__dot" aria-hidden="true"></span> {{ label(app) }} is stopped</span>
+</span>
+{%- endmacro -%}
+
+{#- Skip on the left, Back from the second step, and the step's own primary action(s) on the right. -#}
+{%- macro step(n, title, target="") -%}
+<section class="tour__step" data-target="{{ target }}"{% if n > 1 %} hidden{% endif %}>
+  <h2 class="tour__title" id="tour-title-{{ n }}">{{ title }}</h2>
+  {{ caller() }}
+</section>
+{%- endmacro -%}
+
+{%- macro actions(n) -%}
+<div class="tour__actions">
+  <button class="tour__skip" type="button" data-tour="dismiss">Skip tour</button>
+  {%- if n > 1 %}
+  <button class="btn" type="button" data-tour="back">Back</button>
+  {%- endif %}
+  {{ caller() }}
 </div>
 {%- endmacro -%}
 
@@ -43,65 +53,89 @@
 {%- set states = seed_apps | map(attribute="state") | list -%}
 {%- set state = "failed" if "failed" in states else ("installing" if "installing" in states else
                 ("stopped" if "stopped" in states else ("running" if states else "none"))) -%}
-{%- set one = seed_apps | first if seed_apps | length == 1 else none -%}
-<section class="welcome" id="welcome" data-state="{{ state }}" aria-labelledby="welcome-title">
-  <div class="welcome__head">
-    <h2 class="welcome__title" id="welcome-title">Welcome!
-      {%- if not seed_apps %} This is your own instance.
-      {%- elif one %}
-      <span data-when="installing stopped">Your instance is ready, and {{ app_chip(one) }} is on its way.</span>
-      <span data-when="running">Your instance is ready, and so is {{ app_chip(one) }}.</span>
-      <span data-when="failed">Your instance is ready. {{ app_chip(one) }} needs a hand.</span>
-      {%- else %}
-      <span data-when="installing stopped">Your instance is ready, and your apps are on their way.</span>
-      <span data-when="running">Your instance is ready, and so are your apps.</span>
-      <span data-when="failed">Your instance is ready. One of your apps needs a hand.</span>
+{%- set lead = seed_apps | first if seed_apps else none -%}
+{%- set catalog = ".app-row[data-app-name='" ~ catalog_app_name ~ "']|" if catalog_installed else "" -%}
+{%- set catalog_target = catalog ~ "#new-app-btn" -%}
+{%- set wired_target = ".app-group[data-group='default']|.tabs" -%}
+<div class="tour" id="welcome" data-state="{{ state }}" hidden>
+  <div class="tour__hole" aria-hidden="true"></div>
+  <div class="tour__card" role="dialog" aria-modal="true" aria-labelledby="tour-title-1" tabindex="-1">
+    <div class="tour__meta">
+      <span class="tour__progress">1 of {{ 4 if seed_apps else 3 }}</span>
+      {%- if seed_apps %}
+      <span class="tour__seeds" role="status">{% for app in seed_apps %}{{ seed_pill(app) }}{% endfor %}</span>
       {%- endif %}
-    </h2>
-    <button class="welcome__dismiss" type="button" id="welcome-dismiss">Dismiss</button>
-  </div>
-
-  <div class="welcome-steps">
-    <div class="welcome-step welcome-step--done">
-      <span class="welcome-step__num" aria-hidden="true">1</span>
-      <h3>Your space is up</h3>
-      <p>A <a href="https://cloudinabottle.org" target="_blank" rel="noopener">Cloud in a Bottle</a> instance is a
-        small server that belongs to you, running at <code>{{ zone }}</code>. Bookmark this page to come back to
-        it.</p>
     </div>
 
-    {%- if seed_apps %}
-    <div class="welcome-step" data-current-when="installing failed stopped" data-done-when="running">
-      <span class="welcome-step__num" aria-hidden="true">2</span>
-      {%- for app in seed_apps %}
-      {{ seed_app(app, "/add_app?repo=" ~ (app.spec | urlencode)) }}
+    {% call step(1, "Welcome to your Cloud in a Bottle") %}
+    <p>This is your own private server at <code>{{ zone }}</code>: behind your login, and yours to keep.</p>
+    {% call actions(1) %}<button class="btn btn--primary" type="button" data-tour="next">Take a quick tour</button>{% endcall %}
+    {% endcall %}
+
+    {%- if lead %}
+    {%- set lead_target = ".app-row[data-app-name='" ~ lead.name ~ "']" if lead.name else "" %}
+
+    {% call step(2, "Here's " ~ label(lead) ~ ".", lead_target) %}
+    <p>Apps you add live under <strong>Added by you</strong>.
+      <span data-when="installing">{{ label(lead) }} is installing right now; its dot turns green when it's ready to open.</span>
+      <span data-when="running">{{ label(lead) }} is ready. Its name opens it in a new tab.</span>
+      <span data-when="stopped">{{ label(lead) }} is installed but stopped; its Details page can start it.</span></p>
+    {% call actions(2) %}<button class="btn btn--primary" type="button" data-tour="next">Next</button>{% endcall %}
+    {% endcall %}
+
+    {% call step(3, "Run more than one app.", catalog_target) %}
+    <p>Install photos, notes, passwords and more from the App Catalog in one click, or deploy any Git repo,
+      including apps you build yourself.</p>
+    {% call actions(3) %}<button class="btn btn--primary" type="button" data-tour="next">Next</button>{% endcall %}
+    {% endcall %}
+
+    {% call step(4, "Everything else is already wired up.", wired_target) %}
+    <p>Backups, secrets and files run as default apps, and updates live in Settings. No server maintenance
+      needed.</p>
+    {% call actions(4) %}
+      {%- if lead.name %}
+      <a class="btn btn--primary" href="{{ app_url(lead.name) }}" target="_blank" rel="noopener"
+         data-tour="open" data-when="running">Open {{ label(lead) }} →</a>
+      {%- endif %}
+      <button class="btn btn--primary" type="button" data-tour="dismiss"
+              data-when="installing stopped failed{% if not lead.name %} running{% endif %}">Go to dashboard</button>
+    {% endcall %}
+    {% endcall %}
+
+    <section class="tour__step" data-failed data-target="{{ lead_target }}" hidden>
+      <h2 class="tour__title" id="tour-title-failed">{{ label(lead) }} couldn't be installed</h2>
+      <p>Your server is up and working. Only the automatic install of {{ label(lead) }} stopped, and you can
+        retry it now.</p>
+      {%- for app in seed_apps if app.install_error %}
+      <p class="tour__error">{{ app.install_error }}</p>
       {%- endfor %}
-    </div>
-    {%- endif %}
+      <div class="tour__actions">
+        <button class="tour__skip" type="button" data-tour="dismiss">Go to dashboard</button>
+        <a class="btn btn--primary" data-tour="retry"
+           href="{{ '/app_detail/' ~ lead.name if lead.name else '/add_app?repo=' ~ (lead.spec | urlencode) }}">Retry install</a>
+      </div>
+    </section>
+    {%- else %}
 
-    <div class="welcome-step" data-current-when="{{ 'running' if seed_apps else 'none' }}">
-      <span class="welcome-step__num" aria-hidden="true">{{ 3 if seed_apps else 2 }}</span>
-      <h3>Do more</h3>
-      {#- Without the catalog installed, the deploy page is where it gets installed, so both links go there. -#}
-      <p>Install one-click apps from the
-        {%- if catalog_installed %}
-        <a href="{{ app_url(catalog_app_name) }}" target="_blank" rel="noopener"
-           data-spotlight=".app-list .app-row[data-app-name='{{ catalog_app_name }}']">catalog</a>,
-        {%- else %}
-        <a href="/add_app" data-spotlight=".tabs__tab[href='/add_app'], #new-app-btn">catalog</a>,
-        {%- endif %}
-        or <a href="/add_app" data-spotlight=".tabs__tab[href='/add_app'], #new-app-btn">deploy your own</a> from
-        a git repo.</p>
-    </div>
+    {% call step(2, "Pick your first app.", catalog_target) %}
+    <p>The App Catalog installs photos, notes, passwords and more in one click. You can also deploy any Git
+      repo, including apps you build yourself.</p>
+    {% call actions(2) %}<button class="btn btn--primary" type="button" data-tour="next">Next</button>{% endcall %}
+    {% endcall %}
 
-    {%- if not seed_apps %}
-    <div class="welcome-step">
-      <span class="welcome-step__num" aria-hidden="true">3</span>
-      <h3>Read the manual</h3>
-      <p>The <a href="/docs/" data-spotlight=".tabs__tab[href='/docs/']">manual</a> covers running your instance,
-        keeping its data safe, and building apps for it.</p>
-    </div>
+    {% call step(3, "Everything else is already wired up.", wired_target) %}
+    <p>Backups, secrets and files run as default apps, and updates live in Settings. No server maintenance
+      needed.</p>
+    {% call actions(3) %}
+      {%- if catalog_installed %}
+      <a class="btn btn--primary" href="{{ app_url(catalog_app_name) }}" target="_blank" rel="noopener"
+         data-tour="open">Explore Catalog →</a>
+      {%- else %}
+      <button class="btn btn--primary" type="button" data-tour="dismiss">Go to dashboard</button>
+      {%- endif %}
+    {% endcall %}
+    {% endcall %}
     {%- endif %}
   </div>
-</section>
+</div>
 {%- endmacro %}

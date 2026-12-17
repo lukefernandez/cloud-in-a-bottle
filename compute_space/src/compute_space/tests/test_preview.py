@@ -2,20 +2,24 @@
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from contextlib import closing
+from pathlib import Path
 
 from litestar.testing import TestClient
 
 from compute_space.config import Config
 from compute_space.config import set_active_config
 from compute_space.core.welcome import write_welcome_dismissed
+from compute_space.web import preview as preview_module
 from compute_space.web.helpers.templates import STANDALONE_JINJA_ENV
 
 from .test_welcome import _build_app
 from .test_welcome import _client
 from .test_welcome import _insert_app
 from .test_welcome import _panel_state
+from .test_welcome import _steps
 from .test_welcome import cfg  # noqa: F401  (fixture)
 
 
@@ -34,7 +38,13 @@ def test_preview_states_render_and_leave_the_instance_alone(cfg: Config) -> None
             assert _panel_state(body) == panel, state
             assert f'data-preview="{state}"' in body
             assert ("mealie" in body) == (state != "none")
-            assert "notes" not in body  # mock app list, not the instance's
+            assert 'data-app-name="notes"' not in body  # mock app list, not the instance's
+        deploying = client.get("/dashboard?preview=deploying").text
+        assert [t for _, t in _steps(deploying)][1] == "Here's Mealie."
+        assert "Installing Mealie…" in deploying and 'data-group="default"' in deploying
+        failed = client.get("/dashboard?preview=failed").text
+        assert re.search(r'data-tour="retry"\s+href="/app_detail/mealie">Retry install</a>', failed)
+        assert len(_steps(client.get("/dashboard?preview=none").text)) == 3
         dismissed = client.get("/dashboard?preview=dismissed").text
         assert 'id="welcome"' not in dismissed and 'data-app-name="mealie"' in dismissed
         setup = client.get("/dashboard?preview=setup").text
@@ -43,7 +53,7 @@ def test_preview_states_render_and_leave_the_instance_alone(cfg: Config) -> None
         assert "<input" not in setup and "required" not in setup and "novalidate" in setup
         assert setup.count('class="preview-input"') == 3
         real = client.get("/dashboard").text
-        assert "notes" in real and "preview.js" not in real
+        assert 'data-app-name="notes"' in real and "preview.js" not in real
     assert _dump(cfg) == before
 
 
@@ -99,3 +109,11 @@ def test_hosted_preview_states_render_without_form_controls(cfg: Config) -> None
             assert f'data-preview="{state}"' in resp.text
             assert "<input" not in resp.text and "<textarea" not in resp.text
     assert _dump(cfg) == before
+
+
+def test_switcher_stays_above_the_tour() -> None:
+    """The preview pill sits on <body>, the tour inside .layout; the pill's z-index must also beat the tour's."""
+    web = Path(preview_module.__file__).parent
+    bar = re.search(r"\.pv-bar \{[^}]*z-index: (\d+)", (web / "templates/_components/preview_bar.html").read_text())
+    tour = re.search(r"\n\.tour \{[^}]*z-index: (\d+)", (web / "static/css/components.css").read_text())
+    assert bar and tour and int(bar.group(1)) > int(tour.group(1))

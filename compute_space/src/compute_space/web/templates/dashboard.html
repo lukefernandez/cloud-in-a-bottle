@@ -5,12 +5,13 @@
 {% from "_components/icon.html" import icon %}
 {% from "_components/section.html" import section_head %}
 {% from "_components/empty.html" import empty %}
-{# with context: welcome calls app_url() for the seed app's and the catalog's links #}
+{# with context: the welcome tour calls app_url() for the seed app's and the catalog's links #}
 {% from "_components/welcome.html" import welcome with context %}
 
-{% macro app_group(label, group_apps) -%}
+{#- ``data-group`` is what the welcome tour points at for the default apps. -#}
+{% macro app_group(label, group_apps, key) -%}
 {%- if group_apps %}
-<div class="app-group">
+<div class="app-group" data-group="{{ key }}">
   {{ section_head(label, level=3) }}
   <div class="app-list">
     {% for app in group_apps %}{{ app_row(app) }}{% endfor %}
@@ -40,8 +41,8 @@
   {% endcall %}
 
   {% if apps %}
-  {{ app_group("Added by you", own_apps) }}
-  {{ app_group("Default apps", default_apps) }}
+  {{ app_group("Added by you", own_apps, "own") }}
+  {{ app_group("Default apps", default_apps, "default") }}
   {{ empty("No apps match that filter.", id="no-matches", hidden=true) }}
   {% else %}
   {% call empty() %}No apps deployed yet. <a href="/add_app">Deploy one now.</a>{% endcall %}

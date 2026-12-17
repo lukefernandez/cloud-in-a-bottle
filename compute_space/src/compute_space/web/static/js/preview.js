@@ -1,5 +1,6 @@
 // Demo preview of the onboarding states (/dashboard?preview=<state>). Switches states by URL, fakes the
-// hosted-spaces steps, setup submit, dismiss and deploy progress in the browser, and never sends a write.
+// hosted-spaces steps, setup submit, the welcome tour's dismiss, open and retry, and deploy progress in the
+// browser, and never sends a write.
 (function () {
   var STATES = ['signup', 'configure', 'provisioning', 'setup', 'deploying', 'ready', 'failed', 'none', 'dismissed'];
   var LABELS = {
@@ -34,13 +35,14 @@
   var cfg = document.getElementById('page-config');
   if (cfg) cfg.textContent = '{"apiAppsUrl": null}';
 
+  // What dashboard.js does on a poll: the tour (welcome.js) follows data-state without losing its step.
   function setSeedState(next) {
-    var panel = document.getElementById('welcome');
-    var app = document.querySelector('.welcome-app');
-    if (!panel || !app) return;
+    var tour = document.getElementById('welcome');
+    var pill = document.querySelector('.tour-seed');
+    if (!tour || !pill) return;
     var s = next === 'ready' ? 'running' : 'installing';
-    panel.dataset.state = s;
-    app.dataset.state = s;
+    pill.dataset.state = s;
+    tour.dataset.state = s;
     var row = document.querySelector('.app-row[data-app-name="mealie"]');
     if (row) {
       row.dataset.status = next === 'ready' ? 'running' : 'building';
@@ -102,24 +104,31 @@
     }, true);
   }
 
-  // Dismiss: the panel goes (welcome.js), then the dismissed dashboard, without recording it.
-  var dismiss = document.getElementById('welcome-dismiss');
-  if (dismiss) dismiss.addEventListener('click', function () {
+  // The tour: dismissing it (welcome.js, its POST swallowed above) shows the dismissed dashboard. "Open
+  // Mealie" stays here instead of opening the app; "Retry install" goes back to installing in place.
+  document.addEventListener('welcome:dismissed', function () {
     setTimeout(function () { location.href = url('dismissed'); }, 180);
   });
-
-  // Links to other pages would leave the preview; keep the preview's own links working.
   document.addEventListener('click', function (e) {
     var a = e.target.closest('a[href]');
-    if (!a || a.hasAttribute('data-spotlight') || a.hasAttribute('data-next')) return;
+    if (!a || a.hasAttribute('data-next')) return;
+    if (a.getAttribute('data-tour') === 'retry') setSeedState('deploying');
+    // Links to other pages or apps would leave the preview; keep the preview's own links working.
     var href = a.getAttribute('href');
-    if (href.charAt(0) === '/' && href.indexOf('/dashboard?preview=') !== 0) e.preventDefault();
+    if (a.target === '_blank' || (href.charAt(0) === '/' && href.indexOf('/dashboard?preview=') !== 0)) {
+      e.preventDefault();
+    }
   });
   document.querySelectorAll('.nav form, #stop-provisioning form, #delete-space form').forEach(function (f) {
     f.addEventListener('submit', function (e) { e.preventDefault(); });
   });
 
-  if (state === 'deploying' && params.get('auto') === '1') simulateReady(2500);
+  // Auto-play walks the tour's cards; a demo that is only watching deploy finishes sooner.
+  var touring = state === 'deploying' && params.get('auto') === '1' && flowing() === 'deploying';
+  if (state === 'deploying' && params.get('auto') === '1') simulateReady(touring ? 4200 : 2500);
+  function tourTo(i, delay) {
+    setTimeout(function () { if (window.welcomeTour) window.welcomeTour.go(i); }, delay);
+  }
 
   // Floating switcher.
   var bar = document.createElement('div');
@@ -186,17 +195,23 @@
       form.requestSubmit();
     }, 2200);
   }
-  if (state === 'deploying' && params.get('auto') === '1' && flowing() === 'deploying') {
+  // Deploying: welcome, then Mealie's card while it turns ready (above), the catalog and the default apps.
+  if (touring) {
     flow('ready');
+    tourTo(1, 2200);
+    tourTo(2, 6400);
+    tourTo(3, 8800);
     // Then on through the rest of the pill, left to right: ready -> failed -> none -> dismissed.
-    setTimeout(function () { if (state === 'ready') location.href = url('failed', { play: true }); }, 5500);
+    setTimeout(function () { if (state === 'ready') location.href = url('failed', { play: true }); }, 11600);
   }
 
   if (state === 'failed' && params.get('play') === '1') {
-    setTimeout(function () { location.href = url('none', { play: true }); }, 3000);
+    setTimeout(function () { location.href = url('none', { play: true }); }, 3500);
   }
   if (state === 'none' && params.get('play') === '1') {
-    setTimeout(function () { location.href = url('dismissed'); }, 3000);
+    tourTo(1, 2200);
+    tourTo(2, 4600);
+    setTimeout(function () { location.href = url('dismissed'); }, 7200);
   }
 
   document.addEventListener('keydown', function (e) {

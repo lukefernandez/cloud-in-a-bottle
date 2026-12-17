@@ -1,7 +1,8 @@
-"""The dashboard's welcome panel: what it says for each seed-app state, how it goes away, and the API behind that."""
+"""The dashboard's welcome tour: its cards for each seed-app state, how it goes away, and the API behind that."""
 
 from __future__ import annotations
 
+import html
 import json
 import os
 import re
@@ -91,60 +92,104 @@ def _dashboard(cfg: Config) -> str:
 
 
 def _panel_state(body: str) -> str | None:
-    match = re.search(r'<section class="welcome" id="welcome" data-state="([a-z]+)"', body)
+    match = re.search(r'<div class="tour" id="welcome" data-state="([a-z]+)" hidden>', body)
     return match.group(1) if match else None
 
 
-def test_panel_shows_the_seed_app_installing_before_its_row_exists(cfg: Config) -> None:
+def _steps(body: str) -> list[tuple[str, str]]:
+    """Each tour card's target (``|``-separated, most preferred first; empty for a centered card) and title."""
+    return [
+        (html.unescape(target), html.unescape(title))
+        for target, title in re.findall(
+            r'<section class="tour__step" data-target="([^"]*)"[^>]*>\s*<h2 class="tour__title" id="tour-title-\d+">([^<]*)',
+            body,
+        )
+    ]
+
+
+def test_tour_walks_from_welcome_to_the_seed_app_the_catalog_and_the_default_apps(cfg: Config) -> None:
+    _insert_app(cfg, "photos", SEED, "building")
     body = _dashboard(cfg)
     assert _panel_state(body) == "installing"
-    assert '<code class="welcome__app">photos</code>' in body  # named from the URL until the install names it
-    assert "Setting up" in body
+    assert _steps(body) == [
+        ("", "Welcome to your Cloud in a Bottle"),
+        (".app-row[data-app-name='photos']", "Here's Photos."),
+        ("#new-app-btn", "Run more than one app."),
+        (".app-group[data-group='default']|.tabs", "Everything else is already wired up."),
+    ]
+    assert "<code>alice-zone.example.com</code>: behind your login, and yours to keep." in body
+    assert '<span class="tour__progress">1 of 4</span>' in body
+    assert 'data-group="default"' not in body  # no default apps installed: the tour falls back to the tabs
+    assert re.search(r'data-app-id="xxxxxxphotos"\s+data-state="installing"', body)
+    assert "Installing Photos…" in body and "Photos is ready" in body  # both pill states, CSS picks one
 
 
-def test_panel_follows_the_installed_app(cfg: Config) -> None:
+def test_tour_shows_the_seed_app_installing_before_its_row_exists(cfg: Config) -> None:
+    body = _dashboard(cfg)
+    assert _panel_state(body) == "installing"
+    assert ("", "Here's Photos.") in _steps(body)  # named from the URL until the install names it; no row to point at
+    assert 'data-tour="open"' not in body  # nothing to open yet: the last card goes to the dashboard
+    assert re.search(r'data-tour="dismiss"\s+data-when="installing stopped failed running">Go to dashboard<', body)
+
+
+def test_tour_follows_the_installed_app(cfg: Config) -> None:
     _insert_app(cfg, "photos", SEED, "running")
     body = _dashboard(cfg)
     assert _panel_state(body) == "running"
     assert re.search(r'data-app-id="xxxxxxphotos"\s+data-state="running"', body)
-    assert (
-        'href="http://photos.alice-zone.example.com/" target="_blank" rel="noopener" data-when="running">Open photos</a>'
-        in body
+    assert re.search(
+        r'href="http://photos.alice-zone.example.com/" target="_blank" rel="noopener"\s+'
+        r'data-tour="open" data-when="running">Open Photos →</a>',
+        body,
     )
 
 
-def test_failed_install_offers_a_retry_with_the_repo_prefilled(cfg: Config) -> None:
+def test_failed_install_opens_on_a_failure_card_with_a_retry(cfg: Config) -> None:
     os.makedirs(os.path.dirname(cfg.default_apps_sentinel_path), exist_ok=True)
     Path(cfg.default_apps_sentinel_path).write_text(
         json.dumps({SEED: {"status": "failed", "attempts": 3, "error": "clone: no such host"}})
     )
     body = _dashboard(cfg)
     assert _panel_state(body) == "failed"
-    assert "clone: no such host" in body
-    assert 'href="/add_app?repo=https%3A//github.com/example/photos" data-when="failed">Retry install</a>' in body
+    assert "Photos couldn't be installed" in body
+    assert '<p class="tour__error">clone: no such host</p>' in body
+    assert re.search(
+        r'data-tour="retry"\s+href="/add_app\?repo=https%3A//github.com/example/photos">Retry install</a>', body
+    )
 
 
-def test_without_seed_apps_the_panel_still_welcomes(tmp_path: Path) -> None:
+def test_failed_app_with_a_row_retries_from_its_detail_page(cfg: Config) -> None:
+    _insert_app(cfg, "photos", SEED, "error")
+    body = _dashboard(cfg)
+    assert _panel_state(body) == "failed"
+    assert re.search(r'data-tour="retry"\s+href="/app_detail/photos">Retry install</a>', body)
+    assert 'data-failed data-target=".app-row[data-app-name=&#39;photos&#39;]"' in body
+
+
+def test_without_seed_apps_the_tour_has_three_cards(tmp_path: Path) -> None:
     config = _make_test_config(tmp_path, zone_domain="alice-zone.example.com")
     init_db(config.db_path)
     body = _dashboard(config)
     assert _panel_state(body) == "none"
-    assert "This is your own instance." in body
-    assert "Read the manual" in body
-    assert "welcome-app" not in body
+    assert [title for _, title in _steps(body)] == [
+        "Welcome to your Cloud in a Bottle",
+        "Pick your first app.",
+        "Everything else is already wired up.",
+    ]
+    assert '<span class="tour__progress">1 of 3</span>' in body
+    assert "tour-seed" not in body and "data-failed" not in body
 
 
-def test_catalog_link_points_at_the_installed_catalog_or_the_deploy_page(cfg: Config) -> None:
+def test_catalog_card_points_at_the_installed_catalog_or_the_new_button(cfg: Config) -> None:
     with _client(cfg) as client:
         before = client.get("/dashboard").text
-        assert 'href="/add_app" data-spotlight=".tabs__tab[href=\'/add_app\'], #new-app-btn">catalog</a>' in before
+        assert ("#new-app-btn", "Run more than one app.") in _steps(before)
         _insert_app(cfg, "catalog", "https://github.com/cloud-in-a-bottle/app-catalog", "running")
         after = client.get("/dashboard").text
-    assert 'href="http://catalog.alice-zone.example.com/" target="_blank" rel="noopener"' in after
-    assert "data-spotlight=\".app-list .app-row[data-app-name='catalog']\">catalog</a>" in after
+    assert (".app-row[data-app-name='catalog']|#new-app-btn", "Run more than one app.") in _steps(after)
 
 
-def test_dismissing_records_the_choice_and_hides_the_panel(cfg: Config) -> None:
+def test_dismissing_records_the_choice_and_hides_the_tour(cfg: Config) -> None:
     with _client(cfg) as client:
         assert 'id="welcome"' in client.get("/dashboard").text
         resp = client.post("/api/welcome/dismiss", headers={"origin": "http://testserver.local"})
@@ -166,7 +211,8 @@ def test_dismiss_requires_the_owner(cfg: Config) -> None:
         assert not read_welcome_dismissed(db)
 
 
-def test_dashboard_no_longer_renders_the_tiles(cfg: Config) -> None:
+def test_dashboard_no_longer_renders_the_tiles_or_the_welcome_strip(cfg: Config) -> None:
     body: Any = _dashboard(cfg)
     assert "card-grid" not in body
     assert "Browse the catalog" not in body
+    assert "welcome-steps" not in body and "data-spotlight" not in body
