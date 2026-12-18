@@ -104,8 +104,8 @@
     }, true);
   }
 
-  // The tour: dismissing it (welcome.js, its POST swallowed above) shows the dismissed dashboard. "Open
-  // Mealie" stays here instead of opening the app; "Retry install" goes back to installing in place.
+  // The tour: dismissing it (welcome.js, its POST swallowed above) shows the dismissed dashboard. "Retry
+  // install" goes back to installing in place.
   document.addEventListener('welcome:dismissed', function () {
     setTimeout(function () { location.href = url('dismissed'); }, 180);
   });
@@ -195,14 +195,17 @@
       form.requestSubmit();
     }, 2200);
   }
-  // Deploying: welcome, then Mealie's card while it turns ready (above), the catalog and the default apps.
+  // Deploying: welcome, then Mealie's card while it turns ready (above), the catalog, "+ New", the default
+  // apps and the last card, on Mealie's row.
   if (touring) {
     flow('ready');
     tourTo(1, 2200);
     tourTo(2, 6400);
     tourTo(3, 8800);
+    tourTo(4, 11000);
+    tourTo(5, 13200);
     // Then on through the rest of the pill, left to right: ready -> failed -> none -> dismissed.
-    setTimeout(function () { if (state === 'ready') location.href = url('failed', { play: true }); }, 11600);
+    setTimeout(function () { if (state === 'ready') location.href = url('failed', { play: true }); }, 16000);
   }
 
   if (state === 'failed' && params.get('play') === '1') {
@@ -211,7 +214,8 @@
   if (state === 'none' && params.get('play') === '1') {
     tourTo(1, 2200);
     tourTo(2, 4600);
-    setTimeout(function () { location.href = url('dismissed'); }, 7200);
+    tourTo(3, 7000);
+    setTimeout(function () { location.href = url('dismissed'); }, 9600);
   }
 
   document.addEventListener('keydown', function (e) {

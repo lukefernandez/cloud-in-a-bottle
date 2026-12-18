@@ -12,7 +12,7 @@
   var failedCard = tour.querySelector('.tour__step[data-failed]');
   var phone = window.matchMedia('(max-width: 640px)');
   var MARGIN = 16, GAP = 12, PAD = 6;
-  var index = 0, active = null, target = null, frame = 0, settle = 0, ghost = null;
+  var index = 0, active = null, target = null, frame = 0, settle = 0, ghosts = [], bursting = false;
 
   function visible(el) { return !!el && el.getClientRects().length > 0; }
   function failed() { return !!failedCard && tour.dataset.state === 'failed'; }
@@ -48,13 +48,14 @@
     hole.style.width = h.w + 'px';
     hole.style.height = h.h + 'px';
     tour.classList.toggle('tour--centered', !r);
+    tour.classList.toggle('tour--finish', !!r && !!active && active.hasAttribute('data-finish'));
 
-    // The card keeps clear of the cutout and of a previewed app's ghost row (above it in the same column).
+    // The card keeps clear of the cutout and of previewed apps' ghost rows (above it in the same column).
     var a = h;
-    if (r && ghost) {
-      var g = ghost.getBoundingClientRect(), top = Math.min(h.y, g.top - PAD);
-      a = { x: h.x, y: top, w: h.w, h: Math.max(h.y + h.h, g.bottom + PAD) - top };
-    }
+    if (r) ghosts.forEach(function (ghost) {
+      var g = ghost.getBoundingClientRect(), top = Math.min(a.y, g.top - PAD);
+      a = { x: a.x, y: top, w: a.w, h: Math.max(a.y + a.h, g.bottom + PAD) - top };
+    });
     var cw = card.offsetWidth, ch = card.offsetHeight, bottom = floor(), x, y;
     var below = a.y + a.h + GAP, above = a.y - GAP - ch;
     if (!r) { x = (vw - cw) / 2; y = vh / 3 - ch / 2; }
@@ -63,7 +64,8 @@
     else if (a.x + a.w + GAP + cw <= vw - MARGIN) { x = a.x + a.w + GAP; y = a.y; }
     else if (a.x - GAP - cw >= MARGIN) { x = a.x - GAP - cw; y = a.y; }
     else { x = a.x; y = bottom - below >= a.y - GAP - MARGIN ? below : above; }
-    x = Math.max(MARGIN, Math.min(x, vw - cw - MARGIN));
+    // A card as wide as a phone screen is centered; a narrower one stays inside the margins.
+    x = vw - cw < 3 * MARGIN ? (vw - cw) / 2 : Math.max(MARGIN, Math.min(x, vw - cw - MARGIN));
     y = Math.max(MARGIN, Math.min(y, bottom - ch));
     card.style.translate = Math.round(x) + 'px ' + Math.round(y) + 'px';
   }
@@ -83,23 +85,37 @@
 
   // ─── Catalog preview ───
   //
-  // "+ Add" on the catalog card shows that app as a ghost row in "Added by you", lifted above the dim. It is
-  // only drawn here: nothing is installed. Without own apps there is no such group, so a temporary one goes
-  // where it would be, before the default apps.
+  // Each "+ Add" on the catalog card shows that app as a ghost row in "Added by you", in the order added and
+  // lifted above the dim; pressing it again takes that row away. They are only drawn here: nothing is
+  // installed. Without own apps there is no such group, so a temporary one goes where it would be, before
+  // the default apps.
 
-  function clearGhost() {
-    if (ghost) (ghost.closest('[data-ghost]') || ghost).remove();
-    ghost = null;
-    tour.querySelectorAll('[data-tour="try"]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+  function setChip(chip, on) {
+    chip.setAttribute('aria-pressed', String(on));
+    chip.textContent = on ? '\u2713 Added' : '+ Add';
   }
 
-  function showGhost(chip) {
+  function removeGhost(chip) {
+    var ghost = ghosts.filter(function (g) { return g.dataset.ghostFor === chip.getAttribute('data-app'); })[0];
+    var group = ghost.closest('[data-ghost]');
+    ghost.remove();
+    ghosts.splice(ghosts.indexOf(ghost), 1);
+    if (group && !ghosts.length) group.remove();
+    setChip(chip, false);
+    place();
+  }
+
+  function clearGhosts() {
+    tour.querySelectorAll('[data-tour="try"][aria-pressed="true"]').forEach(removeGhost);
+  }
+
+  function addGhost(chip) {
     var name = chip.getAttribute('data-app');
-    var list = document.querySelector('.app-group[data-group="own"] .app-list');
-    clearGhost();
-    chip.setAttribute('aria-pressed', 'true');
-    ghost = document.createElement('div');
+    var list = document.querySelector('.app-group[data-group="own"] .app-list, [data-ghost] .app-list');
+    setChip(chip, true);
+    var ghost = document.createElement('div');
     ghost.className = 'app-row app-row--ghost';
+    ghost.dataset.ghostFor = name;
     ghost.innerHTML = '<div class="app-row__main"><span class="app-row__name"></span><span class="status-dot"></span>' +
       '</div><span class="app-row__ghost-tag">Preview</span>';
     ghost.querySelector('.app-row__name').textContent = name;
@@ -114,7 +130,8 @@
       list = group.lastChild;
     }
     list.appendChild(ghost);
-    // Keep the row and the target in sight and clear of the card.
+    ghosts.push(ghost);
+    // Keep the new row and the target in sight and clear of the card.
     place();
     var g = ghost.getBoundingClientRect(), c = card.getBoundingClientRect();
     var covered = function (r) {
@@ -122,9 +139,55 @@
     };
     if (covered(g) || covered(target.getBoundingClientRect()) || g.top < MARGIN ||
       g.bottom > window.innerHeight - MARGIN) {
-      window.scrollTo({ top: window.scrollY + g.top - 2 * MARGIN, behavior: 'instant' });
+      var first = ghosts[0].getBoundingClientRect().top;
+      window.scrollTo({ top: window.scrollY + first - 2 * MARGIN, behavior: 'instant' });
       place();
     }
+  }
+
+  // ─── Bookmark burst ───
+  //
+  // "I bookmarked it!" pops a handful of pixel bottles out of the button, which spring up, drift and fade,
+  // then the tour moves on. Reduced motion skips straight to the next card.
+
+  function at(x, y, scale, tilt) {
+    return 'translate(-50%, -50%) translate(' + x + 'px, ' + y + 'px) scale(' + scale + ') rotate(' + tilt + 'deg)';
+  }
+
+  function burst(button) {
+    if (bursting) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { show(index + 1); return; }
+    bursting = true;
+    var b = button.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+    var layer = document.createElement('div'), count = 9;
+    layer.className = 'tour-burst';
+    layer.setAttribute('aria-hidden', 'true');
+    var runs = [];
+    for (var i = 0; i < count; i++) {
+      var img = document.createElement('img');
+      img.src = button.getAttribute('data-bottle');
+      img.alt = '';
+      img.style.left = cx + 'px';
+      img.style.top = cy + 'px';
+      layer.appendChild(img);
+      // Fanned evenly over the upper half-circle, with a little jitter so it doesn't look stamped.
+      var angle = Math.PI * (1.08 + 0.84 * i / (count - 1)) + (Math.random() - 0.5) * 0.2;
+      var dist = 80 + (i % 3) * 34 + Math.random() * 16;
+      var dx = Math.cos(angle) * dist, dy = Math.sin(angle) * dist, tilt = (Math.random() - 0.5) * 36;
+      var size = 0.8 + Math.random() * 0.45;
+      runs.push(img.animate([
+        { transform: at(0, 0, 0.2, 0), opacity: 0, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' },
+        { transform: at(dx, dy, size, tilt), opacity: 1, offset: 0.4, easing: 'ease-in-out' },
+        { transform: at(dx, dy - 16, size, tilt * 1.2), opacity: 1, offset: 0.65, easing: 'ease-in' },
+        { transform: at(dx, dy - 40, size * 0.9, tilt * 1.4), opacity: 0 }
+      ], { duration: 760, delay: i * 28, fill: 'both' }).finished);
+    }
+    document.body.appendChild(layer);
+    Promise.all(runs).then(function () {
+      layer.remove();
+      bursting = false;
+      if (!tour.classList.contains('tour--leaving')) show(index + 1);
+    });
   }
 
   // ─── Steps ───
@@ -140,7 +203,7 @@
     card.setAttribute('aria-labelledby', next.querySelector('.tour__title').id);
     target = findTarget(next);
     if (moved) {
-      clearGhost();
+      clearGhosts();
       reveal();
       // The cutout and card glide to the new target; scrolling and resizing follow it without lag.
       if (!first) {
@@ -165,7 +228,7 @@
     if (tour.classList.contains('tour--leaving')) return;
     tour.classList.add('tour--leaving');
     document.body.classList.remove('tour-open');
-    clearGhost();
+    clearGhosts();
     setTimeout(function () { tour.remove(); }, 160);
     fetch('/api/welcome/dismiss', { method: 'POST', credentials: 'same-origin' }).catch(function () {});
     document.dispatchEvent(new CustomEvent('welcome:dismissed'));
@@ -175,24 +238,32 @@
     var control = e.target.closest('[data-tour]');
     var action = control && control.getAttribute('data-tour');
     if (action === 'try') {
-      if (control.getAttribute('aria-pressed') === 'true') clearGhost();
-      else showGhost(control);
-    } else if (action === 'next') show(index + 1);
+      if (control.getAttribute('aria-pressed') === 'true') removeGhost(control);
+      else addGhost(control);
+    } else if (action === 'bookmark') burst(control);
+    else if (action === 'next') show(index + 1);
     else if (action === 'back') show(index - 1);
-    // "open" is a link to the app in a new tab: it opens, and the tour is done.
-    else if (action === 'dismiss' || action === 'open') dismiss();
+    else if (action === 'dismiss' || action === 'skip') dismiss();
   });
 
-  // Enter / → next (Enter on the last card takes its primary action), ← back. Tab stays in the card. Enter
-  // on a focused control is left to the control.
+  // On the last card the cutout itself is the button: clicking the app's row there finishes the tour (the
+  // cutout takes the click, so the row's link doesn't also open the app).
+  hole.addEventListener('click', function () { if (tour.classList.contains('tour--finish')) dismiss(); });
+
+  // Enter / → next (Enter on the last card takes its primary action, or finishes), ← back, Escape skips the
+  // tour. Tab stays in the card. Enter on a focused control is left to the control.
   document.addEventListener('keydown', function (e) {
     if (!tour.isConnected || tour.classList.contains('tour--leaving')) return;
     if (e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === 'INPUT') return;
     var onControl = e.target.closest && e.target.closest('a[href], button');
     var last = failed() || index === steps.length - 1;
-    if (e.key === 'Enter' && !onControl && last) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      dismiss();
+    } else if (e.key === 'Enter' && !onControl && last) {
       e.preventDefault();
       if (primary()) primary().click();
+      else dismiss();
     } else if ((e.key === 'ArrowRight' || (e.key === 'Enter' && !onControl)) && !last) {
       e.preventDefault();
       show(index + 1);

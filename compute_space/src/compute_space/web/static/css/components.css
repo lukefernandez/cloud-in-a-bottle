@@ -262,6 +262,19 @@ h2.section-title {
   border-color: var(--interactive-accent);
 }
 
+/* A page's main action ("+ New" on the dashboard): a hard edge and offset
+   shadow lift it off the page, and pressing pushes it in. */
+.btn--cta {
+  border-color: var(--fg-primary);
+  box-shadow: 2px 2px 0 var(--fg-primary);
+  font-weight: var(--weight-emphasized);
+}
+
+.btn--cta:active {
+  translate: 1px 1px;
+  box-shadow: 1px 1px 0 var(--fg-primary);
+}
+
 .btn--danger {
   background: var(--bg-status-negative);
   border-color: var(--fg-border);
@@ -292,19 +305,53 @@ h2.section-title {
   z-index: 900;
 }
 
-/* The cutout: a box over the target whose huge spread shadow is the dim. A
-   centered card collapses it to a point, which leaves the page evenly dimmed. */
+/* The cutout: a box over the target whose huge spread shadow is the dim, a
+   light blue wash so the sky and colors still read. A centered card
+   collapses it to a point, which leaves the page evenly dimmed. */
 .tour__hole {
   position: fixed;
   top: 0;
   left: 0;
-  box-shadow: 0 0 0 200vmax rgb(18 18 18 / 0.5);
+  box-shadow: 0 0 0 200vmax rgb(28 64 100 / 0.22);
   outline: 2px solid var(--interactive-primary);
   pointer-events: none;
 }
 
 .tour--centered .tour__hole {
   outline-color: transparent;
+}
+
+/* The last card's cutout is the app's row, and clicking it finishes the
+   tour: it takes the click, and a ring ripples out from it as the cue. */
+.tour--finish .tour__hole {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.tour--finish .tour__hole::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  outline: 2px solid var(--fg-status-info);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tour--finish .tour__hole::after {
+    animation: tour-ripple 1.6s cubic-bezier(0.23, 1, 0.32, 1) 300ms infinite;
+  }
+}
+
+@keyframes tour-ripple {
+  from {
+    outline-offset: 0;
+    opacity: 1;
+  }
+
+  to {
+    outline-offset: 10px;
+    opacity: 0;
+  }
 }
 
 .tour__card {
@@ -349,12 +396,15 @@ h2.section-title {
   margin-left: auto;
 }
 
-/* The live status pill: the badge chip, tinted by its own app's state. */
+/* The live status pill: a pixel bottle on a chip with a crisp edge and a hard
+   offset shadow in its own app's state color. */
 .tour-seed {
   display: inline-flex;
   align-items: center;
-  padding: 1px var(--space-2);
-  border: var(--border-w) solid var(--fg-border);
+  gap: 6px;
+  padding: 2px var(--space-2) 2px 6px;
+  border: var(--border-w) solid color-mix(in srgb, currentColor 55%, transparent);
+  box-shadow: 2px 2px 0 color-mix(in srgb, currentColor 35%, transparent);
   background: var(--bg-status-warning);
   color: var(--fg-status-warning);
   font-size: var(--text-body-sm);
@@ -364,10 +414,27 @@ h2.section-title {
   transition: background-color 200ms ease, color 200ms ease;
 }
 
+.tour-seed__bottle {
+  width: auto;
+  height: 11px;
+  image-rendering: pixelated;
+}
+
 .tour-seed > span {
   display: none;
-  align-items: center;
-  gap: var(--space-1);
+}
+
+/* Installing: the bottle, the pill's only glyph, gently blinks. */
+@media (prefers-reduced-motion: no-preference) {
+  .tour-seed[data-state="installing"] .tour-seed__bottle {
+    animation: tour-seed-blink 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes tour-seed-blink {
+  50% {
+    opacity: 0.4;
+  }
 }
 
 .tour-seed[data-state="running"] {
@@ -385,15 +452,6 @@ h2.section-title {
   color: var(--fg-secondary);
 }
 
-.tour-seed__dot {
-  width: 5px;
-  height: 5px;
-  background: currentColor;
-}
-
-.tour-seed .pulse {
-  margin-left: 0;
-}
 
 .tour__title {
   margin: 0 0 var(--space-2);
@@ -431,7 +489,42 @@ h2.section-title {
   gap: var(--space-2);
 }
 
-/* The catalog card's mini catalog: "+ Add" toggles a ghost row on the page. */
+/* "Skip tour": a quiet text button, alone on the left of the actions. */
+.tour__skip {
+  margin-right: auto;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--fg-secondary);
+  font: inherit;
+  font-size: var(--text-body-sm);
+  cursor: pointer;
+}
+
+.tour__skip:hover {
+  color: var(--fg-primary);
+  text-decoration: underline;
+}
+
+/* "I bookmarked it!": pixel bottles spring out of the button and float off
+   (welcome.js animates them, transform and opacity only). */
+.tour-burst {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tour-burst img {
+  position: absolute;
+  width: 32px;
+  height: auto;
+  image-rendering: pixelated;
+  will-change: transform, opacity;
+}
+
+/* The catalog card's mini catalog: each "+ Add" toggles its own ghost row on the page. */
 .tour-try {
   margin: 0 0 var(--space-5);
   padding: 0;
@@ -471,7 +564,7 @@ h2.section-title {
 }
 
 .tour-try__add[aria-pressed="true"] {
-  background: var(--interactive-primary);
+  background: var(--interactive-accent);
 }
 
 /* State-dependent copy: step text follows the tour's state, a pill's text its
@@ -538,41 +631,6 @@ h2.section-title {
   from {
     opacity: 0;
     scale: 0.97;
-  }
-}
-
-/* "Installing" in the status pill: the app-starting page's pulsing squares at badge scale. */
-.pulse {
-  display: inline-flex;
-  gap: 3px;
-  margin-left: 2px;
-}
-
-.pulse span {
-  width: 5px;
-  height: 5px;
-  background: currentColor;
-  opacity: 0.7;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .pulse span {
-    animation: pulse-dot 1.2s ease-in-out infinite;
-  }
-
-  .pulse span:nth-child(2) {
-    animation-delay: 0.2s;
-  }
-
-  .pulse span:nth-child(3) {
-    animation-delay: 0.4s;
-  }
-}
-
-@keyframes pulse-dot {
-  50% {
-    opacity: 1;
-    transform: translateY(-2px);
   }
 }
 
@@ -1699,12 +1757,10 @@ select {
 }
 
 /* ── Terminal ───────────────────────────────────────────────────────────
-   Breaks out of the content column to the full viewport width; sharp
-   corners, matching the log-output surface. */
+   The content column's width, like every other page; sharp corners,
+   matching the log-output surface. */
 
 .terminal-frame {
-  width: calc(100vw - 2 * var(--layout-gutter));
-  margin-left: calc((100% - 100vw) / 2 + var(--layout-gutter));
   height: calc(100vh - 220px);
   min-height: 20em;
   padding: var(--space-2);

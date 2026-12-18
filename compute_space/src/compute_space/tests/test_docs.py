@@ -251,7 +251,7 @@ def test_docs_in_space_nav_links_stay_in_same_tab(client_with_docs: TestClient[L
     """In-space tabs must not open a new tab."""
     resp = client_with_docs.get("/docs/")
     tabs = re.findall(r'<a class="tabs__tab[^"]*"[^>]*>', resp.text)
-    assert len(tabs) == 6, f"expected the six tabs, got {tabs}"
+    assert len(tabs) == 5, f"expected the five tabs, got {tabs}"
     assert all('target="_blank"' not in tab for tab in tabs)
 
 

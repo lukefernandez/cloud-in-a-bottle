@@ -31,6 +31,7 @@
 
 <section class="section">
   {% call section_head("Your apps") %}
+    {{ button("+ New", href="/add_app", variant="accent", id="new-app-btn", class_="btn--cta") }}
     {% if apps %}
     <div class="search">
       {{ icon("search", 14, class_="search__icon") }}
@@ -38,7 +39,6 @@
              autocomplete="off" aria-label="Filter apps by name">
     </div>
     {% endif %}
-    {{ button("+ New", href="/add_app", variant="accent", id="new-app-btn") }}
   {% endcall %}
 
   {% if apps %}
