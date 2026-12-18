@@ -2,7 +2,7 @@
 {# with context: app_row calls app_url(), which reads `request` to keep app links on the arriving domain + port #}
 {% from "_components/app_row.html" import app_row with context %}
 {% from "_components/button.html" import button %}
-{% from "_components/icon.html" import icon %}
+{% from "_components/icon.html" import icon, plus_icon %}
 {% from "_components/section.html" import section_head %}
 {% from "_components/empty.html" import empty %}
 {# with context: the welcome tour calls app_url() for the seed app's and the catalog's links #}
@@ -31,7 +31,7 @@
 
 <section class="section">
   {% call section_head("Your apps") %}
-    {{ button("+ New", href="/add_app", variant="accent", id="new-app-btn", class_="btn--cta") }}
+    <a class="btn btn--accent btn--cta" href="/add_app" id="new-app-btn" aria-label="+ New">{{ plus_icon() }}New</a>
     {% if apps %}
     <div class="search">
       {{ icon("search", 14, class_="search__icon") }}

@@ -133,21 +133,21 @@ def test_tour_walks_from_welcome_to_the_seed_app_and_back_to_its_row(cfg: Config
         ("", "Welcome to your Cloud in a Bottle!"),
         (".app-row[data-app-name='mealie']", "Here's your Mealie app."),
         (".app-row[data-app-name='catalog']|#new-app-btn", "Discover more"),
-        ("#new-app-btn", "Deploy your own"),
-        (".app-group[data-group='default']|.tabs", "Already wired up"),
+        ("#new-app-btn", "Deploy your own apps"),
+        (".app-group[data-group='default']|.tabs", "Batteries included"),
         (".app-row[data-app-name='mealie']", "Over to you"),
     ]
     text = _text(body)
     assert (
-        "This is your own private server at <code>alice-zone.example.com</code>. Bookmark this page to come back "
-        "to it."
+        "This is your own private server at <code>alice-zone.example.com</code>.<br> <strong>Bookmark</strong> "
+        "this page to come back to it."
     ) in text
     assert re.search(r'data-tour="bookmark"\s+data-bottle="/static/img/favicon.svg', body)
     assert (
         'Apps you add live under <strong>Added by you</strong>. <span data-when="installing">Mealie is installing '
         "right now; its dot will turn green when it's ready to open.</span>"
     ) in text
-    assert '<span data-when="running">Mealie is ready to open.</span>' in text
+    assert "Mealie is ready to open" not in text
     assert '<span class="tour__progress">1 of 6</span>' in body
     assert re.search(r'data-app-id="previewmeali"\s+data-state="installing"', body)
     assert "Installing Mealie…" in body and "Mealie is ready" in body  # both pill states, CSS picks one
@@ -183,8 +183,8 @@ def test_without_seed_apps_the_tour_has_four_cards_ending_with_done(cfg: Config)
     assert [title for _, title in _steps(body)] == [
         "Welcome to your Cloud in a Bottle!",
         "Discover more",
-        "Deploy your own",
-        "Already wired up",
+        "Deploy your own apps",
+        "Batteries included",
     ]
     assert '<span class="tour__progress">1 of 4</span>' in body
     assert "tour-seed" not in body and "data-failed" not in body and "data-finish" not in body
@@ -207,8 +207,12 @@ def test_catalog_card_previews_apps_and_default_apps_card_has_its_copy(cfg: Conf
     assert chips == ["photos", "notes", "passwords"]
     text = _text(body)
     assert "<p>Add more apps from the Catalog in one click. Try a few:</p>" in text
-    assert "<p><strong>+ New</strong> deploys any Git repo, including apps you build yourself.</p>" in text
-    assert "<p>We handle backups and updates for you. No server maintenance needed.</p>" in text
+    assert re.search(r'<p><strong><svg class="plus-icon".*?</svg>New</strong> deploys any Git repo', text)
+    assert (
+        "<p>Your instance comes with a few default apps to make your life easier, like backups and secret "
+        "handling. And we handle updates and maintenance.</p>"
+    ) in text
+    assert re.search(r'id="new-app-btn" aria-label="\+ New"><svg class="plus-icon"[^>]*aria-hidden="true"', body)
 
 
 def test_dismissing_records_the_choice(cfg: Config) -> None:

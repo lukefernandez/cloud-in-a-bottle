@@ -567,6 +567,12 @@ h2.section-title {
   background: var(--interactive-accent);
 }
 
+/* "+ New" named in a card's copy: the same plus as on the button, spaced
+   like it. */
+.tour__step strong .plus-icon {
+  margin-right: 4px;
+}
+
 /* State-dependent copy: step text follows the tour's state, a pill's text its
    own app's. Every variant is in the markup; these pick the one that shows. */
 .tour [data-when] {
@@ -668,23 +674,12 @@ h2.section-title {
 }
 
 /* The previewed app, lifted above the tour's dim (both sit in .layout's
-   stacking context). Same geometry as a real row; dashed, and tagged. */
+   stacking context). Same geometry as a real row, dashed. */
 .app-row--ghost {
   position: relative;
   z-index: 901;
   border: var(--border-w) dashed var(--color-chart-swap);
   pointer-events: none;
-}
-
-.app-row__ghost-tag {
-  margin-left: auto;
-  padding: 1px var(--space-2);
-  border: var(--border-w) solid var(--fg-border);
-  background: var(--bg-status-info);
-  color: var(--fg-status-info);
-  font-size: var(--text-body-sm);
-  font-weight: var(--weight-emphasized);
-  line-height: var(--leading-body-sm);
 }
 
 /* Icon, name and status travel together; the actions cluster is the only

@@ -15,6 +15,7 @@
     ``data-target`` on a step lists the element it points at, most preferred first, separated by ``|``; the
     first one on the page wins, and a step with none (or none found) is a centered card. -#}
 {#- The name as the dashboard shows it (the URL's last segment until the install names the app), capitalized. -#}
+{%- from "_components/icon.html" import plus_icon -%}
 {%- macro label(app) -%}
 {%- set name = app.name or app.spec.rstrip("/").rsplit("/", 1)[-1] -%}
 {{ name[:1] | upper }}{{ name[1:] }}
@@ -64,8 +65,9 @@
 
 {#- The default apps card: "Next" mid-tour, "Done" when it is the last card. -#}
 {%- macro default_apps(n, last) -%}
-{% call step(n, "Already wired up", ".app-group[data-group='default']|.tabs") %}
-<p>We handle backups and updates for you. No server maintenance needed.</p>
+{% call step(n, "Batteries included", ".app-group[data-group='default']|.tabs") %}
+<p>Your instance comes with a few default apps to make your life easier, like backups and secret handling. And
+  we handle updates and maintenance.</p>
 <div class="tour__actions">
   <button class="tour__skip" type="button" data-tour="skip">Skip tour</button>
   <button class="btn" type="button" data-tour="back">Back</button>
@@ -95,7 +97,8 @@
     </div>
 
     {% call step(1, "Welcome to your Cloud in a Bottle!") %}
-    <p>This is your own private server at <code>{{ zone }}</code>. Bookmark this page to come back to it.</p>
+    <p>This is your own private server at <code>{{ zone }}</code>.<br>
+      <strong>Bookmark</strong> this page to come back to it.</p>
     {% call actions(1) %}
       <button class="btn" type="button" data-tour="next">Take the tour</button>
       <button class="btn btn--primary" type="button" data-tour="bookmark"
@@ -110,7 +113,6 @@
     <p>Apps you add live under <strong>Added by you</strong>.
       <span data-when="installing">{{ label(lead) }} is installing right now; its dot will turn green when it's
         ready to open.</span>
-      <span data-when="running">{{ label(lead) }} is ready to open.</span>
       <span data-when="stopped">{{ label(lead) }} is stopped; its Details page can start it.</span></p>
     {% call actions(2) %}<button class="btn btn--primary" type="button" data-tour="next">Next</button>{% endcall %}
     {% endcall %}
@@ -122,8 +124,8 @@
     {% call actions(n + 1) %}<button class="btn btn--primary" type="button" data-tour="next">Next</button>{% endcall %}
     {% endcall %}
 
-    {% call step(n + 2, "Deploy your own", "#new-app-btn") %}
-    <p><strong>+ New</strong> deploys any Git repo, including apps you build yourself.</p>
+    {% call step(n + 2, "Deploy your own apps", "#new-app-btn") %}
+    <p><strong>{{ plus_icon() }}New</strong> deploys any Git repo, including apps you build yourself.</p>
     {% call actions(n + 2) %}<button class="btn btn--primary" type="button" data-tour="next">Next</button>{% endcall %}
     {% endcall %}
 

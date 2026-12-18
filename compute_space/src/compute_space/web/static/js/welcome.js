@@ -38,10 +38,17 @@
     return visible(bar) ? Math.min(vh - MARGIN, bar.getBoundingClientRect().top - GAP) : vh - MARGIN;
   }
 
+  // The target's box, plus the hard offset shadow under a page's main action ("+ New"), so the cutout's
+  // spacing around the button looks even.
+  function bounds(el) {
+    var r = el.getBoundingClientRect(), s = el.classList.contains('btn--cta') ? 2 : 0;
+    return { left: r.left, top: r.top, right: r.right + s, bottom: r.bottom + s, width: r.width + s, height: r.height + s };
+  }
+
   function place() {
     frame = 0;
     var vw = document.documentElement.clientWidth, vh = window.innerHeight;
-    var r = target && target.getBoundingClientRect();
+    var r = target && bounds(target);
     var h = r ? { x: r.left - PAD, y: r.top - PAD, w: r.width + 2 * PAD, h: r.height + 2 * PAD }
       : { x: vw / 2, y: vh / 2, w: 0, h: 0 };
     hole.style.translate = h.x + 'px ' + h.y + 'px';
@@ -75,7 +82,7 @@
   // Scroll the target into view only when it, and room for the card, are not already on screen.
   function reveal() {
     if (!target) return;
-    var r = target.getBoundingClientRect(), vh = window.innerHeight, ch = card.offsetHeight, bottom = floor();
+    var r = bounds(target), vh = window.innerHeight, ch = card.offsetHeight, bottom = floor();
     var fits = r.top - PAD >= MARGIN && (r.bottom + PAD + GAP + ch <= bottom ||
       (r.top - PAD - GAP - ch >= MARGIN && r.bottom + PAD <= bottom));
     if (fits) return;
@@ -116,8 +123,7 @@
     var ghost = document.createElement('div');
     ghost.className = 'app-row app-row--ghost';
     ghost.dataset.ghostFor = name;
-    ghost.innerHTML = '<div class="app-row__main"><span class="app-row__name"></span><span class="status-dot"></span>' +
-      '</div><span class="app-row__ghost-tag">Preview</span>';
+    ghost.innerHTML = '<div class="app-row__main"><span class="app-row__name"></span><span class="status-dot"></span></div>';
     ghost.querySelector('.app-row__name').textContent = name;
     if (!list) {
       var group = document.createElement('div');
