@@ -210,7 +210,7 @@ def test_catalog_card_previews_apps_and_default_apps_card_has_its_copy(cfg: Conf
     assert re.search(r'<p><strong><svg class="plus-icon".*?</svg>New</strong> deploys any Git repo', text)
     assert (
         "<p>Your instance comes with a few default apps to make your life easier, like backups and secret "
-        "handling. And we handle updates and maintenance.</p>"
+        "handling. We handle updates and maintenance for you.</p>"
     ) in text
     assert re.search(r'id="new-app-btn" aria-label="\+ New"><svg class="plus-icon"[^>]*aria-hidden="true"', body)
 
