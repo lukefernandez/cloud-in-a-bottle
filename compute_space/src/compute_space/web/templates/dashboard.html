@@ -24,7 +24,8 @@
 {% block head %}<script src="{{ static_url('js/welcome.js') }}" defer></script>{% endblock %}
 
 {% block content %}
-{% if not welcome_dismissed %}
+{#- Demo-branch gate: the tour only shows in the ?preview= states, never on the owner's real dashboard. -#}
+{% if preview|default(none) and not welcome_dismissed %}
 {{ welcome(seed_apps, zone_domain(), catalog_installed, catalog_app_name) }}
 {% endif %}
 

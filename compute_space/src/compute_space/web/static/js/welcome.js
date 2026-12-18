@@ -10,9 +10,9 @@
   var progress = tour.querySelector('.tour__progress');
   var steps = Array.prototype.slice.call(tour.querySelectorAll('.tour__step:not([data-failed])'));
   var failedCard = tour.querySelector('.tour__step[data-failed]');
-  var docked = window.matchMedia('(max-width: 640px)');
+  var phone = window.matchMedia('(max-width: 640px)');
   var MARGIN = 16, GAP = 12, PAD = 6;
-  var index = 0, active = null, target = null, frame = 0, settle = 0;
+  var index = 0, active = null, target = null, frame = 0, settle = 0, ghost = null;
 
   function visible(el) { return !!el && el.getClientRects().length > 0; }
   function failed() { return !!failedCard && tour.dataset.state === 'failed'; }
@@ -29,8 +29,14 @@
 
   // ─── Placement ───
   //
-  // The cutout frames the target; the card goes below it, else above, else beside it, kept inside the
-  // viewport. On a phone the card is docked to the bottom by CSS and only the cutout moves.
+  // The cutout frames the target; the card goes below it, else above, else beside it, else on the roomier
+  // side, kept inside the viewport and clear of the preview switcher. A card with no target sits at eye level.
+
+  // The lowest the card may reach: above the preview switcher when it is showing.
+  function floor() {
+    var bar = document.querySelector('.pv-bar'), vh = window.innerHeight;
+    return visible(bar) ? Math.min(vh - MARGIN, bar.getBoundingClientRect().top - GAP) : vh - MARGIN;
+  }
 
   function place() {
     frame = 0;
@@ -42,17 +48,23 @@
     hole.style.width = h.w + 'px';
     hole.style.height = h.h + 'px';
     tour.classList.toggle('tour--centered', !r);
-    if (docked.matches) { card.style.translate = ''; return; }
 
-    var cw = card.offsetWidth, ch = card.offsetHeight, x, y;
-    if (!r) { x = (vw - cw) / 2; y = (vh - ch) / 2; }
-    else if (h.y + h.h + GAP + ch <= vh - MARGIN) { x = h.x; y = h.y + h.h + GAP; }
-    else if (h.y - GAP - ch >= MARGIN) { x = h.x; y = h.y - GAP - ch; }
-    else if (h.x + h.w + GAP + cw <= vw - MARGIN) { x = h.x + h.w + GAP; y = h.y; }
-    else if (h.x - GAP - cw >= MARGIN) { x = h.x - GAP - cw; y = h.y; }
-    else { x = (vw - cw) / 2; y = vh - ch - MARGIN; }
+    // The card keeps clear of the cutout and of a previewed app's ghost row (above it in the same column).
+    var a = h;
+    if (r && ghost) {
+      var g = ghost.getBoundingClientRect(), top = Math.min(h.y, g.top - PAD);
+      a = { x: h.x, y: top, w: h.w, h: Math.max(h.y + h.h, g.bottom + PAD) - top };
+    }
+    var cw = card.offsetWidth, ch = card.offsetHeight, bottom = floor(), x, y;
+    var below = a.y + a.h + GAP, above = a.y - GAP - ch;
+    if (!r) { x = (vw - cw) / 2; y = vh / 3 - ch / 2; }
+    else if (below + ch <= bottom) { x = a.x; y = below; }
+    else if (above >= MARGIN) { x = a.x; y = above; }
+    else if (a.x + a.w + GAP + cw <= vw - MARGIN) { x = a.x + a.w + GAP; y = a.y; }
+    else if (a.x - GAP - cw >= MARGIN) { x = a.x - GAP - cw; y = a.y; }
+    else { x = a.x; y = bottom - below >= a.y - GAP - MARGIN ? below : above; }
     x = Math.max(MARGIN, Math.min(x, vw - cw - MARGIN));
-    y = Math.max(MARGIN, Math.min(y, vh - ch - MARGIN));
+    y = Math.max(MARGIN, Math.min(y, bottom - ch));
     card.style.translate = Math.round(x) + 'px ' + Math.round(y) + 'px';
   }
 
@@ -61,14 +73,58 @@
   // Scroll the target into view only when it, and room for the card, are not already on screen.
   function reveal() {
     if (!target) return;
-    var r = target.getBoundingClientRect(), vh = window.innerHeight, ch = card.offsetHeight;
-    var fits = docked.matches
-      ? r.top - PAD >= MARGIN && r.bottom + PAD <= vh - ch - 2 * MARGIN
-      : r.top - PAD >= MARGIN && (r.bottom + PAD + GAP + ch <= vh - MARGIN ||
-        (r.top - PAD - GAP - ch >= MARGIN && r.bottom + PAD <= vh - MARGIN));
+    var r = target.getBoundingClientRect(), vh = window.innerHeight, ch = card.offsetHeight, bottom = floor();
+    var fits = r.top - PAD >= MARGIN && (r.bottom + PAD + GAP + ch <= bottom ||
+      (r.top - PAD - GAP - ch >= MARGIN && r.bottom + PAD <= bottom));
     if (fits) return;
-    var top = docked.matches ? 2 * MARGIN : vh * 0.2;
+    var top = phone.matches ? 2 * MARGIN : vh * 0.2;
     window.scrollTo({ top: window.scrollY + r.top - top, behavior: 'instant' });
+  }
+
+  // ─── Catalog preview ───
+  //
+  // "+ Add" on the catalog card shows that app as a ghost row in "Added by you", lifted above the dim. It is
+  // only drawn here: nothing is installed. Without own apps there is no such group, so a temporary one goes
+  // where it would be, before the default apps.
+
+  function clearGhost() {
+    if (ghost) (ghost.closest('[data-ghost]') || ghost).remove();
+    ghost = null;
+    tour.querySelectorAll('[data-tour="try"]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+  }
+
+  function showGhost(chip) {
+    var name = chip.getAttribute('data-app');
+    var list = document.querySelector('.app-group[data-group="own"] .app-list');
+    clearGhost();
+    chip.setAttribute('aria-pressed', 'true');
+    ghost = document.createElement('div');
+    ghost.className = 'app-row app-row--ghost';
+    ghost.innerHTML = '<div class="app-row__main"><span class="app-row__name"></span><span class="status-dot"></span>' +
+      '</div><span class="app-row__ghost-tag">Preview</span>';
+    ghost.querySelector('.app-row__name').textContent = name;
+    if (!list) {
+      var group = document.createElement('div');
+      group.className = 'app-group';
+      group.setAttribute('data-ghost', '');
+      group.innerHTML = '<div class="section-head"><h3 class="section-label">Added by you</h3></div>' +
+        '<div class="app-list"></div>';
+      var defaults = document.querySelector('.app-group[data-group="default"]');
+      defaults.parentNode.insertBefore(group, defaults);
+      list = group.lastChild;
+    }
+    list.appendChild(ghost);
+    // Keep the row and the target in sight and clear of the card.
+    place();
+    var g = ghost.getBoundingClientRect(), c = card.getBoundingClientRect();
+    var covered = function (r) {
+      return r.bottom > c.top && r.top < c.bottom && r.right > c.left && r.left < c.right;
+    };
+    if (covered(g) || covered(target.getBoundingClientRect()) || g.top < MARGIN ||
+      g.bottom > window.innerHeight - MARGIN) {
+      window.scrollTo({ top: window.scrollY + g.top - 2 * MARGIN, behavior: 'instant' });
+      place();
+    }
   }
 
   // ─── Steps ───
@@ -84,6 +140,7 @@
     card.setAttribute('aria-labelledby', next.querySelector('.tour__title').id);
     target = findTarget(next);
     if (moved) {
+      clearGhost();
       reveal();
       // The cutout and card glide to the new target; scrolling and resizing follow it without lag.
       if (!first) {
@@ -108,6 +165,7 @@
     if (tour.classList.contains('tour--leaving')) return;
     tour.classList.add('tour--leaving');
     document.body.classList.remove('tour-open');
+    clearGhost();
     setTimeout(function () { tour.remove(); }, 160);
     fetch('/api/welcome/dismiss', { method: 'POST', credentials: 'same-origin' }).catch(function () {});
     document.dispatchEvent(new CustomEvent('welcome:dismissed'));
@@ -116,23 +174,23 @@
   tour.addEventListener('click', function (e) {
     var control = e.target.closest('[data-tour]');
     var action = control && control.getAttribute('data-tour');
-    if (action === 'next') show(index + 1);
+    if (action === 'try') {
+      if (control.getAttribute('aria-pressed') === 'true') clearGhost();
+      else showGhost(control);
+    } else if (action === 'next') show(index + 1);
     else if (action === 'back') show(index - 1);
     // "open" is a link to the app in a new tab: it opens, and the tour is done.
     else if (action === 'dismiss' || action === 'open') dismiss();
   });
 
-  // Enter / → next (Enter on the last card takes its primary action), ← back, Escape skips. Tab stays in the
-  // card. Enter on a focused control is left to the control.
+  // Enter / → next (Enter on the last card takes its primary action), ← back. Tab stays in the card. Enter
+  // on a focused control is left to the control.
   document.addEventListener('keydown', function (e) {
     if (!tour.isConnected || tour.classList.contains('tour--leaving')) return;
     if (e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === 'INPUT') return;
     var onControl = e.target.closest && e.target.closest('a[href], button');
     var last = failed() || index === steps.length - 1;
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      dismiss();
-    } else if (e.key === 'Enter' && !onControl && last) {
+    if (e.key === 'Enter' && !onControl && last) {
       e.preventDefault();
       if (primary()) primary().click();
     } else if ((e.key === 'ArrowRight' || (e.key === 'Enter' && !onControl)) && !last) {

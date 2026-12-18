@@ -31,7 +31,7 @@
 </span>
 {%- endmacro -%}
 
-{#- Skip on the left, Back from the second step, and the step's own primary action(s) on the right. -#}
+{#- Back from the second step, then the step's own primary action(s), all on the right. -#}
 {%- macro step(n, title, target="") -%}
 <section class="tour__step" data-target="{{ target }}"{% if n > 1 %} hidden{% endif %}>
   <h2 class="tour__title" id="tour-title-{{ n }}">{{ title }}</h2>
@@ -41,12 +41,23 @@
 
 {%- macro actions(n) -%}
 <div class="tour__actions">
-  <button class="tour__skip" type="button" data-tour="dismiss">Skip tour</button>
   {%- if n > 1 %}
   <button class="btn" type="button" data-tour="back">Back</button>
   {%- endif %}
   {{ caller() }}
 </div>
+{%- endmacro -%}
+
+{#- A mini catalog on the catalog card: each "+ Add" previews that app as a ghost row in "Added by you"
+    (welcome.js draws it; nothing is installed). -#}
+{%- macro try_apps() -%}
+<ul class="tour-try" aria-label="Try the catalog">
+  {%- for name in ["Photos", "Notes", "Passwords"] %}
+  <li class="tour-try__app">{{ name }}
+    <button class="tour-try__add" type="button" data-tour="try" data-app="{{ name | lower }}" aria-pressed="false"
+            aria-label="Add {{ name }}">+ Add</button></li>
+  {%- endfor %}
+</ul>
 {%- endmacro -%}
 
 {% macro welcome(seed_apps, zone, catalog_installed, catalog_app_name) -%}
@@ -86,12 +97,13 @@
     {% call step(3, "Run more than one app.", catalog_target) %}
     <p>Install photos, notes, passwords and more from the App Catalog in one click, or deploy any Git repo,
       including apps you build yourself.</p>
+    {{ try_apps() }}
     {% call actions(3) %}<button class="btn btn--primary" type="button" data-tour="next">Next</button>{% endcall %}
     {% endcall %}
 
     {% call step(4, "Everything else is already wired up.", wired_target) %}
-    <p>Backups, secrets and files run as default apps, and updates live in Settings. No server maintenance
-      needed.</p>
+    <p>Backups, secrets, and file storage come out of the box as default apps. Updates to your Bottle can be made
+      on the Settings page. No server maintenance needed.</p>
     {% call actions(4) %}
       {%- if lead.name %}
       <a class="btn btn--primary" href="{{ app_url(lead.name) }}" target="_blank" rel="noopener"
@@ -110,7 +122,7 @@
       <p class="tour__error">{{ app.install_error }}</p>
       {%- endfor %}
       <div class="tour__actions">
-        <button class="tour__skip" type="button" data-tour="dismiss">Go to dashboard</button>
+        <button class="btn" type="button" data-tour="dismiss">Go to dashboard</button>
         <a class="btn btn--primary" data-tour="retry"
            href="{{ '/app_detail/' ~ lead.name if lead.name else '/add_app?repo=' ~ (lead.spec | urlencode) }}">Retry install</a>
       </div>
@@ -120,12 +132,13 @@
     {% call step(2, "Pick your first app.", catalog_target) %}
     <p>The App Catalog installs photos, notes, passwords and more in one click. You can also deploy any Git
       repo, including apps you build yourself.</p>
+    {{ try_apps() }}
     {% call actions(2) %}<button class="btn btn--primary" type="button" data-tour="next">Next</button>{% endcall %}
     {% endcall %}
 
     {% call step(3, "Everything else is already wired up.", wired_target) %}
-    <p>Backups, secrets and files run as default apps, and updates live in Settings. No server maintenance
-      needed.</p>
+    <p>Backups, secrets, and file storage come out of the box as default apps. Updates to your Bottle can be made
+      on the Settings page. No server maintenance needed.</p>
     {% call actions(3) %}
       {%- if catalog_installed %}
       <a class="btn btn--primary" href="{{ app_url(catalog_app_name) }}" target="_blank" rel="noopener"

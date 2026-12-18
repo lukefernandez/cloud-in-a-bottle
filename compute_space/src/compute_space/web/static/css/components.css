@@ -284,7 +284,7 @@ h2.section-title {
    Coach-mark cards over a dimmed dashboard, each pointing at a real part of
    the page through a cutout (welcome.js places both). The tour sits inside
    .layout's stacking context, so the preview switcher on <body> stays above
-   it. On a phone the card docks to the bottom and only the cutout moves. */
+   it. */
 
 .tour {
   position: fixed;
@@ -431,20 +431,47 @@ h2.section-title {
   gap: var(--space-2);
 }
 
-.tour__skip {
-  margin-right: auto;
-  padding: var(--space-1) 0;
-  border: 0;
-  background: none;
-  color: var(--fg-secondary);
+/* The catalog card's mini catalog: "+ Add" toggles a ghost row on the page. */
+.tour-try {
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+  box-shadow: var(--shadow-card);
+}
+
+.tour-try__app {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  background: var(--bg-surface);
+  border: var(--border-w) solid var(--fg-border);
+  margin-bottom: -1px;
+}
+
+.tour-try__app:last-child {
+  margin-bottom: 0;
+}
+
+.tour-try__add {
+  padding: 1px var(--space-2);
+  border: var(--border-w) solid var(--fg-border);
+  background: var(--bg-primary);
+  color: var(--fg-primary);
   font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-emphasized);
+  line-height: var(--leading-body-sm);
   cursor: pointer;
 }
 
-.tour__skip:hover {
-  color: var(--fg-primary);
+.tour-try__add:hover {
+  background-image: linear-gradient(var(--interactive-hover), var(--interactive-hover));
+}
+
+.tour-try__add[aria-pressed="true"] {
+  background: var(--interactive-primary);
 }
 
 /* State-dependent copy: step text follows the tour's state, a pill's text its
@@ -471,18 +498,10 @@ h2.section-title {
   display: inline-flex;
 }
 
-/* On a phone the page gets room to scroll any target clear of the docked card. */
+/* On a phone the page gets room to scroll any target clear of the card. */
 @media (max-width: 640px) {
   body.tour-open {
     padding-bottom: 60vh;
-  }
-
-  .tour__card {
-    top: auto;
-    left: var(--space-4);
-    right: var(--space-4);
-    bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
-    width: auto;
   }
 }
 
@@ -588,6 +607,26 @@ h2.section-title {
 
 .app-row:last-child {
   margin-bottom: 0;
+}
+
+/* The previewed app, lifted above the tour's dim (both sit in .layout's
+   stacking context). Same geometry as a real row; dashed, and tagged. */
+.app-row--ghost {
+  position: relative;
+  z-index: 901;
+  border: var(--border-w) dashed var(--color-chart-swap);
+  pointer-events: none;
+}
+
+.app-row__ghost-tag {
+  margin-left: auto;
+  padding: 1px var(--space-2);
+  border: var(--border-w) solid var(--fg-border);
+  background: var(--bg-status-info);
+  color: var(--fg-status-info);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-emphasized);
+  line-height: var(--leading-body-sm);
 }
 
 /* Icon, name and status travel together; the actions cluster is the only
